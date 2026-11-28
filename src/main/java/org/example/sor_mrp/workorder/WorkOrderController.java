@@ -51,7 +51,7 @@ public class WorkOrderController {
                 workOrderService.queryWorkOrders(filters, search, page, limit, sortBy, sortDir);
 
         List<WorkOrderResponseDto> workOrderResponses =
-                result.results().stream().map(WorkOrderResponseDto::from).toList();
+                workOrderService.toResponseDtos(result.results());
 
         return ResponseEntity.ok(
                 Map.of(

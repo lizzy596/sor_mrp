@@ -7,14 +7,21 @@ public record WorkOrderResponseDto(
         String workOrderNumber,
         WorkOrder.Status status,
         Long targetItemId,
+        String targetItemNumber,
         Integer quantity,
         Long assignedTo,
+        String assignedToEmail,
         Long createdBy,
+        String createdByEmail,
         OffsetDateTime dueBy,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
 ) {
-    public static WorkOrderResponseDto from(WorkOrder entity) {
+    public static WorkOrderResponseDto from(
+            WorkOrder entity,
+            String targetItemNumber,
+            String assignedToEmail,
+            String createdByEmail) {
         if (entity == null) {
             return null;
         }
@@ -23,16 +30,34 @@ public record WorkOrderResponseDto(
                 entity.getWorkOrderNumber(),
                 entity.getStatus(),
                 entity.getTargetItemId(),
+                targetItemNumber,
                 entity.getQuantity(),
                 entity.getAssignedTo(),
+                assignedToEmail,
                 entity.getCreatedBy(),
+                createdByEmail,
                 entity.getDueBy(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );
     }
 
+    public static WorkOrderResponseDto from(
+            WorkOrder entity,
+            String targetItemNumber,
+            String assignedToEmail) {
+        return from(entity, targetItemNumber, assignedToEmail, null);
+    }
+
+    public static WorkOrderResponseDto from(WorkOrder entity, String targetItemNumber) {
+        return from(entity, targetItemNumber, null, null);
+    }
+
+    public static WorkOrderResponseDto from(WorkOrder entity) {
+        return from(entity, null, null, null);
+    }
+
     public static WorkOrderResponseDto fromWorkOrder(WorkOrder entity) {
-        return from(entity);
+        return from(entity, null, null, null);
     }
 }
