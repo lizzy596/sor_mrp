@@ -125,15 +125,18 @@ public class WorkOrderService {
             .orElseThrow(
                 () -> new NoSuchElementException("Item not found: " + request.targetItemId()));
 
-    WorkOrder entity =
-        new WorkOrder(
-            generatedWorkOrderNumber,
-            request.status() != null ? request.status() : WorkOrder.Status.PLANNED,
-            request.targetItemId(),
-            request.quantity(),
-            request.assignedTo(),
-            createdBy,
-            request.dueBy());
+      WorkOrder entity =
+              new WorkOrder(
+                      generatedWorkOrderNumber,
+                      request.status() != null ? request.status() : WorkOrder.Status.PLANNED,
+                      request.targetItemId(),
+                      request.quantity(),
+                      request.assignedTo(),
+                      createdBy,
+                      request.dueBy());
+      if (request.notes() != null) {
+          entity.setNotes(request.notes());
+      }
     WorkOrder saved = workOrderRepository.save(entity);
 
     List<BomItem> bomItems = bomItemRepository.findByParentItemNumber(targetItem.getItemNumber());
@@ -167,25 +170,28 @@ public class WorkOrderService {
         saved, targetItem.getItemNumber(), assignedToEmail, createdByEmail);
   }
 
-  @Transactional
-  public WorkOrderResponseDto update(Long id, UpdateWorkOrderRequestDto request) {
-    WorkOrder workOrder = getWorkOrderOrThrow(id);
+    @Transactional
+    public WorkOrderResponseDto update(Long id, UpdateWorkOrderRequestDto request) {
+        WorkOrder workOrder = getWorkOrderOrThrow(id);
 
-    if (request.assignedTo() != null) {
-      workOrder.setAssignedTo(request.assignedTo());
-    }
-    if (request.status() != null) {
-      workOrder.setStatus(request.status());
-    }
-    if (request.quantity() != null) {
-      workOrder.setQuantity(request.quantity());
-    }
-    if (request.dueBy() != null) {
-      workOrder.setDueBy(request.dueBy());
-    }
+        if (request.assignedTo() != null) {
+            workOrder.setAssignedTo(request.assignedTo());
+        }
+        if (request.status() != null) {
+            workOrder.setStatus(request.status());
+        }
+        if (request.quantity() != null) {
+            workOrder.setQuantity(request.quantity());
+        }
+        if (request.dueBy() != null) {
+            workOrder.setDueBy(request.dueBy());
+        }
+        if (request.notes() != null) {
+            workOrder.setNotes(request.notes());
+        }
 
-    return toResponseDto(workOrder);
-  }
+        return toResponseDto(workOrder);
+    }
 
   @Transactional
   public WorkOrderResponseDto updateStatus(Long id, WorkOrder.Status status) {

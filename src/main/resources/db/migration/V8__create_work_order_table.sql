@@ -6,9 +6,9 @@ CREATE TABLE IF NOT EXISTS work_order (
                                           quantity          INTEGER      NOT NULL,
                                           assigned_to       BIGINT,
                                           created_by        BIGINT       NOT NULL,
-                                          due_by            TIMESTAMPTZ,
+                                          due_by            DATE,
                                           completed_at      TIMESTAMPTZ,
-                                          notes                TEXT,
+                                          notes             TEXT,
                                           created_at        TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
                                           updated_at        TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
 

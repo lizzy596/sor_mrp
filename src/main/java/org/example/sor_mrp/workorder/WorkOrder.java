@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
+import java.time.LocalDate;
 import java.util.Objects;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -50,7 +51,7 @@ public class WorkOrder {
   private Long createdBy;
 
   @Column(name = "due_by")
-  private OffsetDateTime dueBy;
+  private LocalDate dueBy;
 
   @Column(name = "completed_at")
   private OffsetDateTime completedAt;
@@ -75,7 +76,7 @@ public class WorkOrder {
       Integer quantity,
       Long assignedTo,
       Long createdBy,
-      OffsetDateTime dueBy) {
+      LocalDate dueBy) {
     this.workOrderNumber = workOrderNumber;
     this.status = status;
     this.targetItemId = targetItemId;
@@ -141,11 +142,11 @@ public class WorkOrder {
     this.createdBy = createdBy;
   }
 
-  public OffsetDateTime getDueBy() {
+  public LocalDate getDueBy() {
     return dueBy;
   }
 
-  public void setDueBy(OffsetDateTime dueBy) {
+  public void setDueBy(LocalDate dueBy) {
     this.dueBy = dueBy;
   }
 
