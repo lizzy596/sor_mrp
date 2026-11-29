@@ -52,6 +52,12 @@ public class WorkOrder {
     @Column(name = "due_by")
     private OffsetDateTime dueBy;
 
+    @Column(name = "completed_at")
+    private OffsetDateTime completedAt;
+
+    @Column(name = "notes", columnDefinition = "TEXT")
+    private String notes;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, nullable = false)
     private OffsetDateTime createdAt;
@@ -142,6 +148,22 @@ public class WorkOrder {
 
     public void setDueBy(OffsetDateTime dueBy) {
         this.dueBy = dueBy;
+    }
+
+    public OffsetDateTime getCompletedAt() {
+        return completedAt;
+    }
+
+    public void setCompletedAt(OffsetDateTime completedAt) {
+        this.completedAt = completedAt;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
     }
 
     public OffsetDateTime getCreatedAt() {

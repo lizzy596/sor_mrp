@@ -10,11 +10,12 @@ INSERT INTO users (
     role,
     is_email_verified
 ) VALUES
-      ('Elena', 'Rostova', 'elena.rostova@example-mrp.io', '$2b$12$examplehashedpasswordvalue001', 'LOCAL', 'admin', TRUE),
-      ('Marcus', 'Vance', 'marcus.vance@example-mrp.io', '$2b$12$examplehashedpasswordvalue002', 'LOCAL', 'planner', TRUE),
-      ('Priya', 'Nair', 'priya.nair@example-mrp.io', '$2b$12$examplehashedpasswordvalue003', 'OAUTH_GOOGLE', 'supervisor', TRUE),
-      ('Devon', 'Brooks', 'devon.brooks@example-mrp.io', '$2b$12$examplehashedpasswordvalue004', 'LOCAL', 'operator', TRUE),
-      ('Hannah', 'Lindqvist', 'hannah.lindqvist@example-mrp.io', NULL, 'OAUTH_GITHUB', 'user', FALSE)
+      ('Elena', 'Rostova', 'elena.rostova@mrp.io', '$2b$12$examplehashedpasswordvalue001', 'LOCAL', 'admin', TRUE),
+      ('Marcus', 'Vance', 'marcus.vance@mrp.io', '$2b$12$examplehashedpasswordvalue002', 'LOCAL', 'user', TRUE),
+      ('Priya', 'Nair', 'priya.nair@mrp.io', '$2b$12$examplehashedpasswordvalue003', 'OAUTH_GOOGLE', 'user', TRUE),
+      ('Devon', 'Brooks', 'devon.brooks@mrp.io', '$2b$12$examplehashedpasswordvalue004', 'LOCAL', 'user', TRUE),
+      ('Hannah', 'Lindqvist', 'hannah.lindqvist@mrp.io', NULL, 'OAUTH_GITHUB', 'user', FALSE),
+      ('Liz', 'beam', 'liz@aol.com', '$2a$10$o9hxCSvkCYTfF/IZOM/osO9RFX85WQcVp8GDlg2QS5DP5nlNLN1D6', 'email', 'systemAdmin', TRUE)
     ON CONFLICT (email) DO NOTHING;
 
 
@@ -29,36 +30,31 @@ INSERT INTO items (
     item_type
 ) VALUES
       -- Finished Goods (FINAL)
-      ('FG-1000', 18, 'Industrial Brushless Servo Actuator - 48V', 'FINAL'),
-      ('FG-2000', 12, 'Smart Telemetry Gateway Controller - Gen 2', 'FINAL'),
-      ('FG-3000', 25, 'Modular Aluminum DIN Rail Power Supply - 240W', 'FINAL'),
+      ('FG-choc-cake', 18, 'chocolate cake', 'FINAL'),
+      ('FG-sd-bread', 12, 'sourdough bread', 'FINAL'),
+      ('FG-czr-salad', 25, 'caesar salad', 'FINAL'),
 
-      -- Subassemblies (COMPONENT)
-      ('SA-1100', 40, 'Pre-Wound Stator Coil Assembly', 'COMPONENT'),
-      ('SA-1200', 35, 'CNC Machined Rotor Shaft & Bearing Hub', 'COMPONENT'),
-      ('SA-2100', 50, 'Populated Main Control PCB Assembly', 'COMPONENT'),
-      ('SA-3100', 60, 'High-Frequency Transformer & Heatsink Module', 'COMPONENT'),
+      -- Subassemblies / Prep Components (COMPONENT)
+      ('SA-choc-frosting', 40, 'chocolate frosting', 'COMPONENT'),
+      ('SA-bread-starter', 35, 'sourdough starter', 'COMPONENT'),
+      ('SA-czr-dressing', 50, 'caesar dressing', 'COMPONENT'),
+      ('SA-czr-croutons', 60, 'caesar salad croutons', 'COMPONENT'),
 
       -- Raw / Base Materials (BASE)
-      ('RM-0101', 1200, '20 AWG Magnet Wire - Class H Spool (m)', 'BASE'),
-      ('RM-0102', 300, '6061-T6 Aluminum Billet Rod (kg)', 'BASE'),
-      ('RM-0103', 450, 'Neodymium N52 Arc Magnet Set', 'BASE'),
-      ('RM-0104', 240, '608-2RS Deep Groove Ball Bearing', 'BASE'),
-      ('RM-0201', 500, '4-Layer FR4 Impedance-Controlled Bare PCB', 'BASE'),
-      ('RM-0202', 2500, 'STM32H7 Microcontroller IC - LQFP100', 'BASE'),
-      ('RM-0203', 4000, '0603 MLCC Ceramic Capacitor 100nF', 'BASE'),
-      ('RM-0301', 350, 'Ferrite E-Core Set & Bobbin', 'BASE'),
-
-      -- Packaging (PACKAGING)
-      ('PKG-901', 500, 'Anti-Static ESD Shielding Bag - Medium', 'PACKAGING'),
-      ('PKG-902', 320, 'Die-Cut Corrugated Shipping Carton', 'PACKAGING'),
-      ('PKG-903', 800, 'Foam Corner Protector Insert', 'PACKAGING'),
-
-      -- Maintenance, Repair & Operations (MRO)
-      ('MRO-501', 45, 'Synthetic High-Temp Bearing Grease Tube', 'MRO'),
-      ('MRO-502', 120, 'Lead-Free SAC305 Solder Paste Syringe', 'MRO'),
-      ('MRO-503', 200, 'Kapton Polyimide High-Temp Masking Tape Roll', 'MRO')
-    ON CONFLICT (item_number) DO NOTHING;
+      ('RM-flour', 1200, 'flour', 'BASE'),
+      ('RM-egg', 300, 'egg', 'BASE'),
+      ('RM-sugar', 450, 'sugar', 'BASE'),
+      ('RM-yeast', 240, 'yeast', 'BASE'),
+      ('RM-salt', 500, 'salt', 'BASE'),
+      ('RM-water', 2500, 'filtered water', 'BASE'),
+      ('RM-lettuce', 4000, 'romaine lettuce', 'BASE'),
+      ('RM-parmesan', 350, 'parmesan cheese', 'BASE'),
+      ('RM-oil', 4000, 'olive oil', 'BASE'),
+      ('RM-anchovies', 350, 'anchovies', 'BASE'),
+      ('RM-crusty-bread', 350, 'crusty bread', 'BASE'),
+      ('RM-seasoning', 4000, 'seasoning', 'BASE'),
+      ('RM-butter', 350, 'butter', 'BASE')
+ON CONFLICT (item_number) DO NOTHING;
 
 
 -- ==========================================
@@ -69,14 +65,14 @@ INSERT INTO bill_of_materials (
     product_number,
     product_description
 ) VALUES
-      ('FG-1000', 'Primary BOM for 48V Brushless Servo Actuator'),
-      ('FG-2000', 'Primary BOM for Smart Telemetry Gateway Controller Gen 2'),
-      ('FG-3000', 'Primary BOM for 240W DIN Rail Power Supply'),
-      ('SA-1100', 'Subassembly BOM for Pre-Wound Stator Coil'),
-      ('SA-1200', 'Subassembly BOM for CNC Rotor Shaft & Bearing Hub'),
-      ('SA-2100', 'Subassembly BOM for Populated Main Control PCB'),
-      ('SA-3100', 'Subassembly BOM for Transformer & Heatsink Module')
-    ON CONFLICT (product_number) DO NOTHING;
+      ('FG-choc-cake', 'chocolate cake'),
+      ('FG-sd-bread', 'sourdough bread'),
+      ('FG-czr-salad', 'caesar salad'),
+      ('SA-choc-frosting', 'chocolate frosting'),
+      ('SA-bread-starter', 'sourdough starter'),
+      ('SA-czr-dressing', 'caesar dressing'),
+      ('SA-czr-croutons', 'caesar salad croutons')
+ON CONFLICT (product_number) DO NOTHING;
 
 
 -- ==========================================
@@ -87,36 +83,41 @@ INSERT INTO bill_of_materials_item (
     child_item_number,
     quantity
 ) VALUES
-      -- FG-1000 (Servo Actuator) BOM lines
-      ('FG-1000', 'SA-1100', 1.0000),
-      ('FG-1000', 'SA-1200', 1.0000),
-      ('FG-1000', 'PKG-902', 1.0000),
-      ('FG-1000', 'PKG-903', 4.0000),
+      -- FG-choc-cake (Chocolate Cake) BOM lines
+      ('FG-choc-cake', 'SA-choc-frosting', 1.0000),
+      ('FG-choc-cake', 'RM-flour', 2.0000),
+      ('FG-choc-cake', 'RM-sugar', 1.5000),
+      ('FG-choc-cake', 'RM-egg', 3.0000),
+      ('FG-choc-cake', 'RM-butter', 1.0000),
 
-      -- SA-1100 (Stator Coil Subassembly) BOM lines
-      ('SA-1100', 'RM-0101', 45.5000),
-      ('SA-1100', 'RM-0103', 6.0000),
+      -- SA-choc-frosting (Chocolate Frosting) BOM lines
+      ('SA-choc-frosting', 'RM-butter', 1.0000),
+      ('SA-choc-frosting', 'RM-sugar', 2.0000),
 
-      -- SA-1200 (Rotor Shaft Subassembly) BOM lines
-      ('SA-1200', 'RM-0102', 0.7500),
-      ('SA-1200', 'RM-0104', 2.0000),
+      -- FG-sd-bread (Sourdough Bread) BOM lines
+      ('FG-sd-bread', 'SA-bread-starter', 1.0000),
+      ('FG-sd-bread', 'RM-flour', 4.0000),
+      ('FG-sd-bread', 'RM-water', 3.0000),
+      ('FG-sd-bread', 'RM-salt', 0.1000),
 
-      -- FG-2000 (Telemetry Gateway) BOM lines
-      ('FG-2000', 'SA-2100', 1.0000),
-      ('FG-2000', 'PKG-901', 1.0000),
-      ('FG-2000', 'PKG-902', 1.0000),
+      -- SA-bread-starter (Sourdough Starter) BOM lines
+      ('SA-bread-starter', 'RM-flour', 1.0000),
+      ('SA-bread-starter', 'RM-water', 1.0000),
+      ('SA-bread-starter', 'RM-yeast', 0.0500),
 
-      -- SA-2100 (Main Control PCB Subassembly) BOM lines
-      ('SA-2100', 'RM-0201', 1.0000),
-      ('SA-2100', 'RM-0202', 1.0000),
-      ('SA-2100', 'RM-0203', 28.0000),
+      -- FG-czr-salad (Caesar Salad) BOM lines
+      ('FG-czr-salad', 'RM-lettuce', 2.0000),
+      ('FG-czr-salad', 'SA-czr-dressing', 1.0000),
+      ('FG-czr-salad', 'SA-czr-croutons', 1.0000),
+      ('FG-czr-salad', 'RM-parmesan', 0.5000),
 
-      -- FG-3000 (DIN Rail Power Supply) BOM lines
-      ('FG-3000', 'SA-3100', 1.0000),
-      ('FG-3000', 'PKG-902', 1.0000),
-      ('FG-3000', 'PKG-903', 2.0000),
+      -- SA-czr-dressing (Caesar Dressing) BOM lines
+      ('SA-czr-dressing', 'RM-oil', 1.0000),
+      ('SA-czr-dressing', 'RM-anchovies', 0.2500),
+      ('SA-czr-dressing', 'RM-egg', 1.0000),
 
-      -- SA-3100 (Transformer & Heatsink Subassembly) BOM lines
-      ('SA-3100', 'RM-0301', 1.0000),
-      ('SA-3100', 'RM-0102', 0.4000)
-    ON CONFLICT (parent_item_number, child_item_number) DO NOTHING;
+      -- SA-czr-croutons (Caesar Salad Croutons) BOM lines
+      ('SA-czr-croutons', 'RM-crusty-bread', 1.0000),
+      ('SA-czr-croutons', 'RM-oil', 0.2500),
+      ('SA-czr-croutons', 'RM-seasoning', 0.1000)
+ON CONFLICT (parent_item_number, child_item_number) DO NOTHING;

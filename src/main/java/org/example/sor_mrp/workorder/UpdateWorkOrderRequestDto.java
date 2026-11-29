@@ -12,6 +12,9 @@ public record UpdateWorkOrderRequestDto(
         @Positive(message = "quantity must be greater than 0")
         Integer quantity,
 
-        OffsetDateTime dueBy
+        OffsetDateTime dueBy,
+
+
+        String notes
 ) {
 }

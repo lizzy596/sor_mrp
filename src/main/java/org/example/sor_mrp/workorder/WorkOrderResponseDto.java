@@ -14,6 +14,8 @@ public record WorkOrderResponseDto(
         Long createdBy,
         String createdByEmail,
         OffsetDateTime dueBy,
+        OffsetDateTime completedAt,
+        String notes,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
 ) {
@@ -37,6 +39,8 @@ public record WorkOrderResponseDto(
                 entity.getCreatedBy(),
                 createdByEmail,
                 entity.getDueBy(),
+                entity.getCompletedAt(),
+                entity.getNotes(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );

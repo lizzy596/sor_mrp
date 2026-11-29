@@ -67,6 +67,12 @@ public class WorkOrderController {
         return ResponseEntity.ok(workOrderService.findById(id));
     }
 
+    @GetMapping("/{id}/with-reconciliations")
+    public ResponseEntity<WorkOrderWithReconciliationsResponseDto> getByIdWithReconciliations(
+            @PathVariable Long id) {
+        return ResponseEntity.ok(workOrderService.findByIdWithReconciliations(id));
+    }
+
     @PostMapping
     public ResponseEntity<WorkOrderResponseDto> create(
             @Valid @RequestBody CreateWorkOrderRequestDto request) {

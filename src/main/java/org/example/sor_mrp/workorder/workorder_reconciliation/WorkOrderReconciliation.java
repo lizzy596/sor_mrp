@@ -35,15 +35,6 @@ public class WorkOrderReconciliation {
     @Column(name = "actual_quantity_used", precision = 14, scale = 4)
     private BigDecimal actualQuantityUsed;
 
-    @Column(name = "completed_at")
-    private OffsetDateTime completedAt;
-
-    @Column(name = "completed_by")
-    private Long completedBy;
-
-    @Column(name = "notes", columnDefinition = "TEXT")
-    private String notes;
-
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, nullable = false)
     private OffsetDateTime createdAt;
@@ -112,30 +103,6 @@ public class WorkOrderReconciliation {
 
     public void setActualQuantityUsed(BigDecimal actualQuantityUsed) {
         this.actualQuantityUsed = actualQuantityUsed;
-    }
-
-    public OffsetDateTime getCompletedAt() {
-        return completedAt;
-    }
-
-    public void setCompletedAt(OffsetDateTime completedAt) {
-        this.completedAt = completedAt;
-    }
-
-    public Long getCompletedBy() {
-        return completedBy;
-    }
-
-    public void setCompletedBy(Long completedBy) {
-        this.completedBy = completedBy;
-    }
-
-    public String getNotes() {
-        return notes;
-    }
-
-    public void setNotes(String notes) {
-        this.notes = notes;
     }
 
     public OffsetDateTime getCreatedAt() {

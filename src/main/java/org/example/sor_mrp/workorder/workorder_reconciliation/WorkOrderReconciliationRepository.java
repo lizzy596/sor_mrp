@@ -11,6 +11,8 @@ public interface WorkOrderReconciliationRepository
 
     List<WorkOrderReconciliation> findAllByWorkOrderNumber(String workOrderNumber);
 
+    List<WorkOrderReconciliation> findByWorkOrderNumberOrderByIdAsc(String workOrderNumber);
+
     boolean existsByWorkOrderNumber(String workOrderNumber);
 
     List<WorkOrderReconciliation> findAllByTargetItemId(Long targetItemId);
@@ -20,5 +22,4 @@ public interface WorkOrderReconciliationRepository
     Optional<WorkOrderReconciliation> findByWorkOrderNumberAndComponentItemId(
             String workOrderNumber, Long componentItemId);
 
-    List<WorkOrderReconciliation> findAllByCompletedBy(Long completedBy);
 }

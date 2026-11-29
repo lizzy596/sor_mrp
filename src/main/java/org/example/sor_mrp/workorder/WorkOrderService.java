@@ -16,8 +16,12 @@ import org.example.sor_mrp.user.User;
 import org.example.sor_mrp.user.UserRepository;
 import org.example.sor_mrp.workorder.workorder_reconciliation.WorkOrderReconciliation;
 import org.example.sor_mrp.workorder.workorder_reconciliation.WorkOrderReconciliationRepository;
+import org.example.sor_mrp.workorder.workorder_reconciliation.WorkOrderReconciliationResponseDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
@@ -47,9 +51,20 @@ public class WorkOrderService {
     }
 
     public WorkOrderResponseDto findById(Long id) {
-        WorkOrder workOrder = workOrderRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("WorkOrder not found: " + id));
-        return toResponseDto(workOrder);
+        return toResponseDto(getWorkOrderOrThrow(id));
+    }
+
+    public WorkOrderWithReconciliationsResponseDto findByIdWithReconciliations(Long id) {
+        WorkOrder workOrder = getWorkOrderOrThrow(id);
+        WorkOrderResponseDto workOrderDto = toResponseDto(workOrder);
+        List<WorkOrderReconciliationResponseDto> reconciliations =
+                workOrderReconciliationRepository
+                        .findByWorkOrderNumberOrderByIdAsc(workOrder.getWorkOrderNumber())
+                        .stream()
+                        .map(WorkOrderReconciliationResponseDto::from)
+                        .toList();
+
+        return new WorkOrderWithReconciliationsResponseDto(workOrderDto, reconciliations);
     }
 
     public List<WorkOrderResponseDto> toResponseDtos(List<WorkOrder> workOrders) {
@@ -86,13 +101,26 @@ public class WorkOrderService {
                 .toList();
     }
 
+    private static final DateTimeFormatter WO_DATE_FORMAT = DateTimeFormatter.BASIC_ISO_DATE;
+
+    private String generateWorkOrderNumber() {
+        String datePart = LocalDate.now().format(WO_DATE_FORMAT);
+        String suffix = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        return "WO-" + datePart + "-" + suffix;
+    }
+
     @Transactional
     public WorkOrderResponseDto create(CreateWorkOrderRequestDto request, Long createdBy) {
+
+
+
+        String generatedWorkOrderNumber = generateWorkOrderNumber();
         Item targetItem = itemRepository.findById(request.targetItemId())
                 .orElseThrow(() -> new NoSuchElementException("Item not found: " + request.targetItemId()));
 
+
         WorkOrder entity = new WorkOrder(
-                request.workOrderNumber(),
+                generatedWorkOrderNumber,
                 request.status() != null ? request.status() : WorkOrder.Status.PLANNED,
                 request.targetItemId(),
                 request.quantity(),
@@ -130,8 +158,7 @@ public class WorkOrderService {
 
     @Transactional
     public WorkOrderResponseDto update(Long id, UpdateWorkOrderRequestDto request) {
-        WorkOrder workOrder = workOrderRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("WorkOrder not found: " + id));
+        WorkOrder workOrder = getWorkOrderOrThrow(id);
 
         if (request.assignedTo() != null) {
             workOrder.setAssignedTo(request.assignedTo());
@@ -151,8 +178,7 @@ public class WorkOrderService {
 
     @Transactional
     public WorkOrderResponseDto updateStatus(Long id, WorkOrder.Status status) {
-        WorkOrder workOrder = workOrderRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("WorkOrder not found: " + id));
+        WorkOrder workOrder = getWorkOrderOrThrow(id);
         workOrder.setStatus(status);
         return toResponseDto(workOrder);
     }
@@ -174,6 +200,11 @@ public class WorkOrderService {
             String sortDir) {
         int pageIndex = Math.max(0, page - 1);
         return workOrderRepository.findAllFiltered(filters, search, pageIndex, size, sortBy, sortDir);
+    }
+
+    private WorkOrder getWorkOrderOrThrow(Long id) {
+        return workOrderRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("WorkOrder not found: " + id));
     }
 
     private WorkOrderResponseDto toResponseDto(WorkOrder workOrder) {
