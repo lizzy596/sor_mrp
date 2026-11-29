@@ -7,19 +7,18 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface WorkOrderReconciliationRepository
-        extends JpaRepository<WorkOrderReconciliation, Long> {
+    extends JpaRepository<WorkOrderReconciliation, Long> {
 
-    List<WorkOrderReconciliation> findAllByWorkOrderNumber(String workOrderNumber);
+  List<WorkOrderReconciliation> findAllByWorkOrderNumber(String workOrderNumber);
 
-    List<WorkOrderReconciliation> findByWorkOrderNumberOrderByIdAsc(String workOrderNumber);
+  List<WorkOrderReconciliation> findByWorkOrderNumberOrderByIdAsc(String workOrderNumber);
 
-    boolean existsByWorkOrderNumber(String workOrderNumber);
+  boolean existsByWorkOrderNumber(String workOrderNumber);
 
-    List<WorkOrderReconciliation> findAllByTargetItemId(Long targetItemId);
+  List<WorkOrderReconciliation> findAllByTargetItemId(Long targetItemId);
 
-    List<WorkOrderReconciliation> findAllByComponentItemId(Long componentItemId);
+  List<WorkOrderReconciliation> findAllByComponentItemId(Long componentItemId);
 
-    Optional<WorkOrderReconciliation> findByWorkOrderNumberAndComponentItemId(
-            String workOrderNumber, Long componentItemId);
-
+  Optional<WorkOrderReconciliation> findByWorkOrderNumberAndComponentItemId(
+      String workOrderNumber, Long componentItemId);
 }

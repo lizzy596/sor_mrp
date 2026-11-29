@@ -17,180 +17,179 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Table(name = "work_order")
 public class WorkOrder {
 
-    public enum Status {
-        PLANNED,
-        RELEASED,
-        IN_PROGRESS,
-        ON_HOLD,
-        COMPLETED,
-        CANCELLED
-    }
+  public enum Status {
+    PLANNED,
+    RELEASED,
+    IN_PROGRESS,
+    ON_HOLD,
+    COMPLETED,
+    CANCELLED
+  }
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    @Column(name = "work_order_number", nullable = false, unique = true, length = 64)
-    private String workOrderNumber;
+  @Column(name = "work_order_number", nullable = false, unique = true, length = 64)
+  private String workOrderNumber;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 32)
-    private Status status;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "status", nullable = false, length = 32)
+  private Status status;
 
-    @Column(name = "target_item_id", nullable = false)
-    private Long targetItemId;
+  @Column(name = "target_item_id", nullable = false)
+  private Long targetItemId;
 
-    @Column(name = "quantity", nullable = false)
-    private Integer quantity;
+  @Column(name = "quantity", nullable = false)
+  private Integer quantity;
 
-    @Column(name = "assigned_to")
-    private Long assignedTo;
+  @Column(name = "assigned_to")
+  private Long assignedTo;
 
-    @Column(name = "created_by", nullable = false, updatable = false)
-    private Long createdBy;
+  @Column(name = "created_by", nullable = false, updatable = false)
+  private Long createdBy;
 
-    @Column(name = "due_by")
-    private OffsetDateTime dueBy;
+  @Column(name = "due_by")
+  private OffsetDateTime dueBy;
 
-    @Column(name = "completed_at")
-    private OffsetDateTime completedAt;
+  @Column(name = "completed_at")
+  private OffsetDateTime completedAt;
 
-    @Column(name = "notes", columnDefinition = "TEXT")
-    private String notes;
+  @Column(name = "notes", columnDefinition = "TEXT")
+  private String notes;
 
-    @CreationTimestamp
-    @Column(name = "created_at", updatable = false, nullable = false)
-    private OffsetDateTime createdAt;
+  @CreationTimestamp
+  @Column(name = "created_at", updatable = false, nullable = false)
+  private OffsetDateTime createdAt;
 
-    @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
-    private OffsetDateTime updatedAt;
+  @UpdateTimestamp
+  @Column(name = "updated_at", nullable = false)
+  private OffsetDateTime updatedAt;
 
-    public WorkOrder() {
-    }
+  public WorkOrder() {}
 
-    public WorkOrder(
-            String workOrderNumber,
-            Status status,
-            Long targetItemId,
-            Integer quantity,
-            Long assignedTo,
-            Long createdBy,
-            OffsetDateTime dueBy) {
-        this.workOrderNumber = workOrderNumber;
-        this.status = status;
-        this.targetItemId = targetItemId;
-        this.quantity = quantity;
-        this.assignedTo = assignedTo;
-        this.createdBy = createdBy;
-        this.dueBy = dueBy;
-    }
+  public WorkOrder(
+      String workOrderNumber,
+      Status status,
+      Long targetItemId,
+      Integer quantity,
+      Long assignedTo,
+      Long createdBy,
+      OffsetDateTime dueBy) {
+    this.workOrderNumber = workOrderNumber;
+    this.status = status;
+    this.targetItemId = targetItemId;
+    this.quantity = quantity;
+    this.assignedTo = assignedTo;
+    this.createdBy = createdBy;
+    this.dueBy = dueBy;
+  }
 
-    public Long getId() {
-        return id;
-    }
+  public Long getId() {
+    return id;
+  }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+  public void setId(Long id) {
+    this.id = id;
+  }
 
-    public String getWorkOrderNumber() {
-        return workOrderNumber;
-    }
+  public String getWorkOrderNumber() {
+    return workOrderNumber;
+  }
 
-    public void setWorkOrderNumber(String workOrderNumber) {
-        this.workOrderNumber = workOrderNumber;
-    }
+  public void setWorkOrderNumber(String workOrderNumber) {
+    this.workOrderNumber = workOrderNumber;
+  }
 
-    public Status getStatus() {
-        return status;
-    }
+  public Status getStatus() {
+    return status;
+  }
 
-    public void setStatus(Status status) {
-        this.status = status;
-    }
+  public void setStatus(Status status) {
+    this.status = status;
+  }
 
-    public Long getTargetItemId() {
-        return targetItemId;
-    }
+  public Long getTargetItemId() {
+    return targetItemId;
+  }
 
-    public void setTargetItemId(Long targetItemId) {
-        this.targetItemId = targetItemId;
-    }
+  public void setTargetItemId(Long targetItemId) {
+    this.targetItemId = targetItemId;
+  }
 
-    public Integer getQuantity() {
-        return quantity;
-    }
+  public Integer getQuantity() {
+    return quantity;
+  }
 
-    public void setQuantity(Integer quantity) {
-        this.quantity = quantity;
-    }
+  public void setQuantity(Integer quantity) {
+    this.quantity = quantity;
+  }
 
-    public Long getAssignedTo() {
-        return assignedTo;
-    }
+  public Long getAssignedTo() {
+    return assignedTo;
+  }
 
-    public void setAssignedTo(Long assignedTo) {
-        this.assignedTo = assignedTo;
-    }
+  public void setAssignedTo(Long assignedTo) {
+    this.assignedTo = assignedTo;
+  }
 
-    public Long getCreatedBy() {
-        return createdBy;
-    }
+  public Long getCreatedBy() {
+    return createdBy;
+  }
 
-    public void setCreatedBy(Long createdBy) {
-        this.createdBy = createdBy;
-    }
+  public void setCreatedBy(Long createdBy) {
+    this.createdBy = createdBy;
+  }
 
-    public OffsetDateTime getDueBy() {
-        return dueBy;
-    }
+  public OffsetDateTime getDueBy() {
+    return dueBy;
+  }
 
-    public void setDueBy(OffsetDateTime dueBy) {
-        this.dueBy = dueBy;
-    }
+  public void setDueBy(OffsetDateTime dueBy) {
+    this.dueBy = dueBy;
+  }
 
-    public OffsetDateTime getCompletedAt() {
-        return completedAt;
-    }
+  public OffsetDateTime getCompletedAt() {
+    return completedAt;
+  }
 
-    public void setCompletedAt(OffsetDateTime completedAt) {
-        this.completedAt = completedAt;
-    }
+  public void setCompletedAt(OffsetDateTime completedAt) {
+    this.completedAt = completedAt;
+  }
 
-    public String getNotes() {
-        return notes;
-    }
+  public String getNotes() {
+    return notes;
+  }
 
-    public void setNotes(String notes) {
-        this.notes = notes;
-    }
+  public void setNotes(String notes) {
+    this.notes = notes;
+  }
 
-    public OffsetDateTime getCreatedAt() {
-        return createdAt;
-    }
+  public OffsetDateTime getCreatedAt() {
+    return createdAt;
+  }
 
-    public void setCreatedAt(OffsetDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
+  public void setCreatedAt(OffsetDateTime createdAt) {
+    this.createdAt = createdAt;
+  }
 
-    public OffsetDateTime getUpdatedAt() {
-        return updatedAt;
-    }
+  public OffsetDateTime getUpdatedAt() {
+    return updatedAt;
+  }
 
-    public void setUpdatedAt(OffsetDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
+  public void setUpdatedAt(OffsetDateTime updatedAt) {
+    this.updatedAt = updatedAt;
+  }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof WorkOrder other)) return false;
-        return id != null && Objects.equals(id, other.id);
-    }
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) return true;
+    if (!(o instanceof WorkOrder other)) return false;
+    return id != null && Objects.equals(id, other.id);
+  }
 
-    @Override
-    public int hashCode() {
-        return getClass().hashCode();
-    }
+  @Override
+  public int hashCode() {
+    return getClass().hashCode();
+  }
 }

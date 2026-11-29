@@ -15,17 +15,17 @@ public class JdbcPaginationHelper {
   private static final int MAX_PAGE_SIZE = 100;
 
   public static <T> PaginatedResult<T> paginate(
-          NamedParameterJdbcTemplate jdbcTemplate,
-          String tableName,
-          Map<String, String> filters,
-          String search,
-          List<String> searchableColumns,
-          List<String> allowedColumns,
-          int page,
-          int size,
-          String sortBy,
-          String sortDir,
-          RowMapper<T> rowMapper) {
+      NamedParameterJdbcTemplate jdbcTemplate,
+      String tableName,
+      Map<String, String> filters,
+      String search,
+      List<String> searchableColumns,
+      List<String> allowedColumns,
+      int page,
+      int size,
+      String sortBy,
+      String sortDir,
+      RowMapper<T> rowMapper) {
 
     int safePage = Math.max(0, page);
     int safeSize = (size <= 0) ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
@@ -39,10 +39,7 @@ public class JdbcPaginationHelper {
       for (Map.Entry<String, String> entry : filters.entrySet()) {
         String field = entry.getKey();
         String value = entry.getValue();
-        if (field != null
-                && value != null
-                && !value.isBlank()
-                && allowedColumns.contains(field)) {
+        if (field != null && value != null && !value.isBlank() && allowedColumns.contains(field)) {
           String paramName = "filter_" + filterIdx++;
           whereClause.append(" AND ").append(field).append(" = :").append(paramName);
           params.addValue(paramName, value);
@@ -52,10 +49,10 @@ public class JdbcPaginationHelper {
 
     // 2. Global case-insensitive search across allow-listed searchable columns
     if (search != null
-            && !search.isBlank()
-            && searchableColumns != null
-            && !searchableColumns.isEmpty()
-            && allowedColumns != null) {
+        && !search.isBlank()
+        && searchableColumns != null
+        && !searchableColumns.isEmpty()
+        && allowedColumns != null) {
       List<String> searchClauses = new ArrayList<>();
       String searchPattern = "%" + search.trim().toLowerCase() + "%";
 
@@ -102,21 +99,21 @@ public class JdbcPaginationHelper {
   }
 
   public record PaginatedResult<T>(
-          List<T> results, long totalResults, int totalPages, int page, int limit) {}
+      List<T> results, long totalResults, int totalPages, int page, int limit) {}
 }
 
-//package org.example.sor_mrp.shared.configuration.utils;
+// package org.example.sor_mrp.shared.configuration.utils;
 //
-//import java.util.ArrayList;
-//import java.util.List;
-//import java.util.Map;
-//import org.springframework.jdbc.core.RowMapper;
-//import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-//import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-//import org.springframework.stereotype.Component;
+// import java.util.ArrayList;
+// import java.util.List;
+// import java.util.Map;
+// import org.springframework.jdbc.core.RowMapper;
+// import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+// import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+// import org.springframework.stereotype.Component;
 //
-//@Component
-//public class JdbcPaginationHelper {
+// @Component
+// public class JdbcPaginationHelper {
 //
 //  public static <T> PaginatedResult<T> paginate(
 //      NamedParameterJdbcTemplate jdbcTemplate,
@@ -131,7 +128,8 @@ public class JdbcPaginationHelper {
 //      String sortDir,
 //      RowMapper<T> rowMapper) {
 //    StringBuilder sql = new StringBuilder("SELECT * FROM " + tableName + " WHERE 1=1");
-//    StringBuilder countSql = new StringBuilder("SELECT COUNT(*) FROM " + tableName + " WHERE 1=1");
+//    StringBuilder countSql = new StringBuilder("SELECT COUNT(*) FROM " + tableName + " WHERE
+// 1=1");
 //    MapSqlParameterSource params = new MapSqlParameterSource();
 //
 //    // 1. Dynamic property filters (e.g., role = 'user')
@@ -202,4 +200,4 @@ public class JdbcPaginationHelper {
 //
 //  public record PaginatedResult<T>(
 //      List<T> results, long totalResults, int totalPages, int page, int limit) {}
-//}
+// }
