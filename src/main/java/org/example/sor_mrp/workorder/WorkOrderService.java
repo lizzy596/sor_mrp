@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -22,6 +23,7 @@ import org.example.sor_mrp.user.UserRepository;
 import org.example.sor_mrp.workorder.workorder_reconciliation.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 
 @Service
 @Transactional(readOnly = true)
@@ -342,11 +344,37 @@ public class WorkOrderService {
 
   private WorkOrderWithReconciliationsResponseDto buildWithReconciliations(WorkOrder workOrder) {
     WorkOrderResponseDto workOrderDto = toResponseDto(workOrder);
+    List<WorkOrderReconciliation> rows =
+            workOrderReconciliationRepository.findByWorkOrderNumberOrderByIdAsc(
+                    workOrder.getWorkOrderNumber());
+
+    Set<Long> itemIds = new HashSet<>();
+    if (workOrder.getTargetItemId() != null) {
+      itemIds.add(workOrder.getTargetItemId());
+    }
+    for (WorkOrderReconciliation row : rows) {
+      if (row.getTargetItemId() != null) {
+        itemIds.add(row.getTargetItemId());
+      }
+      if (row.getComponentItemId() != null) {
+        itemIds.add(row.getComponentItemId());
+      }
+    }
+
+    Map<Long, String> itemNumberById =
+            itemIds.isEmpty()
+                    ? Map.of()
+                    : itemRepository.findAllById(itemIds).stream()
+                    .collect(Collectors.toMap(Item::getId, Item::getItemNumber));
+
     List<WorkOrderReconciliationResponseDto> reconciliations =
-            workOrderReconciliationRepository
-                    .findByWorkOrderNumberOrderByIdAsc(workOrder.getWorkOrderNumber())
-                    .stream()
-                    .map(WorkOrderReconciliationResponseDto::from)
+            rows.stream()
+                    .map(
+                            row ->
+                                    WorkOrderReconciliationResponseDto.from(
+                                            row,
+                                            itemNumberById.get(row.getTargetItemId()),
+                                            itemNumberById.get(row.getComponentItemId())))
                     .toList();
 
     return new WorkOrderWithReconciliationsResponseDto(workOrderDto, reconciliations);
