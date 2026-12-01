@@ -3,11 +3,13 @@ package org.example.sor_mrp.workorder;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -20,10 +22,12 @@ import org.example.sor_mrp.item.ItemRepository;
 import org.example.sor_mrp.shared.configuration.utils.JdbcPaginationHelper;
 import org.example.sor_mrp.user.User;
 import org.example.sor_mrp.user.UserRepository;
-import org.example.sor_mrp.workorder.workorder_reconciliation.*;
+import org.example.sor_mrp.workorder.workorder_reconciliation.UpdateWorkOrderReconciliationRequestDto;
+import org.example.sor_mrp.workorder.workorder_reconciliation.WorkOrderReconciliation;
+import org.example.sor_mrp.workorder.workorder_reconciliation.WorkOrderReconciliationRepository;
+import org.example.sor_mrp.workorder.workorder_reconciliation.WorkOrderReconciliationResponseDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 
 @Service
 @Transactional(readOnly = true)
@@ -38,11 +42,11 @@ public class WorkOrderService {
   private final UserRepository userRepository;
 
   public WorkOrderService(
-          WorkOrderRepository workOrderRepository,
-          ItemRepository itemRepository,
-          BomItemRepository bomItemRepository,
-          UserRepository userRepository,
-          WorkOrderReconciliationRepository workOrderReconciliationRepository) {
+      WorkOrderRepository workOrderRepository,
+      ItemRepository itemRepository,
+      BomItemRepository bomItemRepository,
+      UserRepository userRepository,
+      WorkOrderReconciliationRepository workOrderReconciliationRepository) {
     this.workOrderRepository = workOrderRepository;
     this.itemRepository = itemRepository;
     this.bomItemRepository = bomItemRepository;
@@ -69,58 +73,58 @@ public class WorkOrderService {
     }
 
     Set<Long> targetItemIds =
-            workOrders.stream()
-                    .map(WorkOrder::getTargetItemId)
-                    .filter(id -> id != null)
-                    .collect(Collectors.toSet());
+        workOrders.stream()
+            .map(WorkOrder::getTargetItemId)
+            .filter(id -> id != null)
+            .collect(Collectors.toSet());
 
     Set<Long> userIds =
-            workOrders.stream()
-                    .flatMap(wo -> Stream.of(wo.getAssignedTo(), wo.getCreatedBy()))
-                    .filter(id -> id != null)
-                    .collect(Collectors.toSet());
+        workOrders.stream()
+            .flatMap(wo -> Stream.of(wo.getAssignedTo(), wo.getCreatedBy()))
+            .filter(id -> id != null)
+            .collect(Collectors.toSet());
 
     Map<Long, String> itemNumberById =
-            targetItemIds.isEmpty()
-                    ? Map.of()
-                    : itemRepository.findAllById(targetItemIds).stream()
-                    .collect(Collectors.toMap(Item::getId, Item::getItemNumber));
+        targetItemIds.isEmpty()
+            ? Map.of()
+            : itemRepository.findAllById(targetItemIds).stream()
+                .collect(Collectors.toMap(Item::getId, Item::getItemNumber));
 
     Map<Long, String> userEmailById =
-            userIds.isEmpty()
-                    ? Map.of()
-                    : userRepository.findAllById(userIds).stream()
-                    .collect(Collectors.toMap(User::getId, User::getEmail));
+        userIds.isEmpty()
+            ? Map.of()
+            : userRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::getId, User::getEmail));
 
     return workOrders.stream()
-            .map(
-                    wo ->
-                            WorkOrderResponseDto.from(
-                                    wo,
-                                    itemNumberById.get(wo.getTargetItemId()),
-                                    wo.getAssignedTo() != null ? userEmailById.get(wo.getAssignedTo()) : null,
-                                    wo.getCreatedBy() != null ? userEmailById.get(wo.getCreatedBy()) : null))
-            .toList();
+        .map(
+            wo ->
+                WorkOrderResponseDto.from(
+                    wo,
+                    itemNumberById.get(wo.getTargetItemId()),
+                    wo.getAssignedTo() != null ? userEmailById.get(wo.getAssignedTo()) : null,
+                    wo.getCreatedBy() != null ? userEmailById.get(wo.getCreatedBy()) : null))
+        .toList();
   }
 
   @Transactional
   public WorkOrderResponseDto create(CreateWorkOrderRequestDto request, Long createdBy) {
     String generatedWorkOrderNumber = generateWorkOrderNumber();
     Item targetItem =
-            itemRepository
-                    .findById(request.targetItemId())
-                    .orElseThrow(
-                            () -> new NoSuchElementException("Item not found: " + request.targetItemId()));
+        itemRepository
+            .findById(request.targetItemId())
+            .orElseThrow(
+                () -> new NoSuchElementException("Item not found: " + request.targetItemId()));
 
     WorkOrder entity =
-            new WorkOrder(
-                    generatedWorkOrderNumber,
-                    request.status() != null ? request.status() : WorkOrder.Status.PLANNED,
-                    request.targetItemId(),
-                    request.quantity(),
-                    request.assignedTo(),
-                    createdBy,
-                    request.dueBy());
+        new WorkOrder(
+            generatedWorkOrderNumber,
+            request.status() != null ? request.status() : WorkOrder.Status.PLANNED,
+            request.targetItemId(),
+            request.quantity(),
+            request.assignedTo(),
+            createdBy,
+            request.dueBy());
 
     if (request.notes() != null) {
       String trimmed = request.notes().trim();
@@ -133,44 +137,48 @@ public class WorkOrderService {
     BigDecimal orderQty = BigDecimal.valueOf(saved.getQuantity());
 
     List<WorkOrderReconciliation> rows =
-            bomItems.stream()
-                    .map(
-                            bomItem -> {
-                              Item componentItem =
-                                      itemRepository
-                                              .findByItemNumber(bomItem.getChildItemNumber())
-                                              .orElseThrow(
-                                                      () ->
-                                                              new NoSuchElementException(
-                                                                      "Component item not found: "
-                                                                              + bomItem.getChildItemNumber()));
-                              BigDecimal expectedQty = bomItem.getQuantity().multiply(orderQty);
-                              return new WorkOrderReconciliation(
-                                      saved.getWorkOrderNumber(),
-                                      saved.getTargetItemId(),
-                                      componentItem.getId(),
-                                      expectedQty);
-                            })
-                    .toList();
+        bomItems.stream()
+            .map(
+                bomItem -> {
+                  Item componentItem =
+                      itemRepository
+                          .findByItemNumber(bomItem.getChildItemNumber())
+                          .orElseThrow(
+                              () ->
+                                  new NoSuchElementException(
+                                      "Component item not found: " + bomItem.getChildItemNumber()));
+                  BigDecimal expectedQty = bomItem.getQuantity().multiply(orderQty);
+                  return new WorkOrderReconciliation(
+                      saved.getWorkOrderNumber(),
+                      saved.getTargetItemId(),
+                      componentItem.getId(),
+                      expectedQty);
+                })
+            .toList();
 
     workOrderReconciliationRepository.saveAll(rows);
 
     String assignedToEmail = resolveUserEmail(saved.getAssignedTo());
     String createdByEmail = resolveUserEmail(saved.getCreatedBy());
     return WorkOrderResponseDto.from(
-            saved, targetItem.getItemNumber(), assignedToEmail, createdByEmail);
+        saved, targetItem.getItemNumber(), assignedToEmail, createdByEmail);
   }
 
   @Transactional
-  public WorkOrderResponseDto update(Long id, UpdateWorkOrderRequestDto request) {
+  public WorkOrderWithReconciliationsResponseDto update(
+      Long id, UpdateWorkOrderWithReconciliationsRequestDto request) {
     WorkOrder workOrder = getWorkOrderOrThrow(id);
+    boolean workOrderChanged = false;
     boolean quantityChanged = false;
 
-    if (request.assignedTo() != null) {
+    if (request.assignedTo() != null
+        && !Objects.equals(workOrder.getAssignedTo(), request.assignedTo())) {
       workOrder.setAssignedTo(request.assignedTo());
+      workOrderChanged = true;
     }
-    if (request.status() != null) {
+    if (request.status() != null && workOrder.getStatus() != request.status()) {
       workOrder.setStatus(request.status());
+      workOrderChanged = true;
     }
     if (request.quantity() != null) {
       if (request.quantity() <= 0) {
@@ -179,17 +187,25 @@ public class WorkOrderService {
       if (!request.quantity().equals(workOrder.getQuantity())) {
         workOrder.setQuantity(request.quantity());
         quantityChanged = true;
+        workOrderChanged = true;
       }
     }
-    if (request.dueBy() != null) {
+    if (request.dueBy() != null && !Objects.equals(workOrder.getDueBy(), request.dueBy())) {
       workOrder.setDueBy(request.dueBy());
+      workOrderChanged = true;
     }
     if (request.notes() != null) {
-      String trimmed = request.notes().trim();
-      workOrder.setNotes(trimmed.isEmpty() ? null : trimmed);
+      String normalizedNotes = normalizeNotes(request.notes());
+      String currentNotes = normalizeNotes(workOrder.getNotes());
+      if (!Objects.equals(currentNotes, normalizedNotes)) {
+        workOrder.setNotes(normalizedNotes);
+        workOrderChanged = true;
+      }
     }
 
-    workOrderRepository.save(workOrder);
+    if (workOrderChanged) {
+      workOrderRepository.save(workOrder);
+    }
 
     if (quantityChanged) {
       recalculateExpectedQuantities(workOrder);
@@ -199,14 +215,6 @@ public class WorkOrderService {
       applyReconciliationUpdates(workOrder, request.reconciliations());
     }
 
-    return toResponseDto(workOrder);
-  }
-
-  @Transactional
-  public WorkOrderWithReconciliationsResponseDto updateReconciliations(
-          Long id, List<UpdateWorkOrderReconciliationRequestDto> updates) {
-    WorkOrder workOrder = getWorkOrderOrThrow(id);
-    applyReconciliationUpdates(workOrder, updates);
     return buildWithReconciliations(workOrder);
   }
 
@@ -230,123 +238,179 @@ public class WorkOrderService {
   }
 
   public JdbcPaginationHelper.PaginatedResult<WorkOrder> queryWorkOrders(
-          Map<String, String> filters,
-          String search,
-          int page,
-          int size,
-          String sortBy,
-          String sortDir) {
+      Map<String, String> filters,
+      String search,
+      int page,
+      int size,
+      String sortBy,
+      String sortDir) {
     int pageIndex = Math.max(0, page - 1);
     return workOrderRepository.findAllFiltered(filters, search, pageIndex, size, sortBy, sortDir);
   }
 
   private void recalculateExpectedQuantities(WorkOrder workOrder) {
     Item targetItem =
-            itemRepository
-                    .findById(workOrder.getTargetItemId())
-                    .orElseThrow(
-                            () -> new NoSuchElementException("Item not found: " + workOrder.getTargetItemId()));
+        itemRepository
+            .findById(workOrder.getTargetItemId())
+            .orElseThrow(
+                () -> new NoSuchElementException("Item not found: " + workOrder.getTargetItemId()));
 
     Map<Long, BigDecimal> bomQtyByComponentId = new HashMap<>();
     for (BomItem bomItem : bomItemRepository.findByParentItemNumber(targetItem.getItemNumber())) {
       itemRepository
-              .findByItemNumber(bomItem.getChildItemNumber())
-              .ifPresent(component -> bomQtyByComponentId.put(component.getId(), bomItem.getQuantity()));
+          .findByItemNumber(bomItem.getChildItemNumber())
+          .ifPresent(
+              component -> bomQtyByComponentId.put(component.getId(), bomItem.getQuantity()));
     }
 
     BigDecimal orderQty = BigDecimal.valueOf(workOrder.getQuantity());
     List<WorkOrderReconciliation> reconciliations =
-            workOrderReconciliationRepository.findByWorkOrderNumberOrderByIdAsc(
-                    workOrder.getWorkOrderNumber());
+        workOrderReconciliationRepository.findByWorkOrderNumberOrderByIdAsc(
+            workOrder.getWorkOrderNumber());
 
+    List<WorkOrderReconciliation> changedRows = new ArrayList<>();
     for (WorkOrderReconciliation rec : reconciliations) {
       BigDecimal perUnitQty = bomQtyByComponentId.get(rec.getComponentItemId());
       if (perUnitQty != null) {
-        rec.setExpectedQuantity(perUnitQty.multiply(orderQty));
+        BigDecimal newExpected = perUnitQty.multiply(orderQty);
+        if (!isSameBigDecimal(rec.getExpectedQuantity(), newExpected)) {
+          rec.setExpectedQuantity(newExpected);
+          changedRows.add(rec);
+        }
       }
     }
 
-    workOrderReconciliationRepository.saveAll(reconciliations);
+    if (!changedRows.isEmpty()) {
+      workOrderReconciliationRepository.saveAll(changedRows);
+    }
   }
 
   private void applyReconciliationUpdates(
-          WorkOrder workOrder, List<UpdateWorkOrderReconciliationRequestDto> updates) {
+      WorkOrder workOrder, List<UpdateWorkOrderReconciliationRequestDto> updates) {
     if (updates == null || updates.isEmpty()) {
       return;
     }
 
     List<WorkOrderReconciliation> existing =
-            workOrderReconciliationRepository.findByWorkOrderNumberOrderByIdAsc(
-                    workOrder.getWorkOrderNumber());
+        workOrderReconciliationRepository.findByWorkOrderNumberOrderByIdAsc(
+            workOrder.getWorkOrderNumber());
 
     Map<Long, WorkOrderReconciliation> byId =
-            existing.stream()
-                    .collect(Collectors.toMap(WorkOrderReconciliation::getId, Function.identity()));
+        existing.stream()
+            .collect(Collectors.toMap(WorkOrderReconciliation::getId, Function.identity()));
 
     Map<Long, WorkOrderReconciliation> byComponentItemId =
-            existing.stream()
-                    .collect(
-                            Collectors.toMap(
-                                    WorkOrderReconciliation::getComponentItemId, Function.identity()));
+        existing.stream()
+            .collect(
+                Collectors.toMap(WorkOrderReconciliation::getComponentItemId, Function.identity()));
+
+    List<WorkOrderReconciliation> changedRows = new ArrayList<>();
 
     for (UpdateWorkOrderReconciliationRequestDto req : updates) {
       if (req == null) {
         continue;
       }
 
-      WorkOrderReconciliation target;
-      if (req.reconciliationId() != null) {
-        target = byId.get(req.reconciliationId());
-        if (target == null) {
-          throw new NoSuchElementException(
-                  "Reconciliation "
-                          + req.reconciliationId()
-                          + " not found for work order "
-                          + workOrder.getWorkOrderNumber());
-        }
-        if (req.componentItemId() != null
-                && !req.componentItemId().equals(target.getComponentItemId())) {
-          throw new IllegalArgumentException(
-                  "Reconciliation "
-                          + req.reconciliationId()
-                          + " does not match componentItemId "
-                          + req.componentItemId());
-        }
-      } else if (req.componentItemId() != null) {
-        target = byComponentItemId.get(req.componentItemId());
-        if (target == null) {
-          throw new NoSuchElementException(
-                  "Reconciliation for component item "
-                          + req.componentItemId()
-                          + " not found for work order "
-                          + workOrder.getWorkOrderNumber());
-        }
-      } else {
-        throw new IllegalArgumentException(
-                "Each reconciliation update must specify reconciliationId or componentItemId");
-      }
+      WorkOrderReconciliation target =
+          resolveTargetReconciliation(workOrder, req, byId, byComponentItemId);
+
+      boolean rowChanged = false;
 
       if (req.actualQuantityUsed() != null) {
         if (req.actualQuantityUsed().compareTo(BigDecimal.ZERO) < 0) {
           throw new IllegalArgumentException("actualQuantityUsed must not be negative");
         }
-        target.setActualQuantityUsed(req.actualQuantityUsed());
+        if (!isSameBigDecimal(target.getActualQuantityUsed(), req.actualQuantityUsed())) {
+          // Compute delta against target.getActualQuantityUsed() here when hooking up inventory
+          // adjustments.
+          target.setActualQuantityUsed(req.actualQuantityUsed());
+          rowChanged = true;
+        }
       }
 
       if (req.notes() != null) {
-        String trimmed = req.notes().trim();
-        target.setNotes(trimmed.isEmpty() ? null : trimmed);
+        String normalizedNotes = normalizeNotes(req.notes());
+        String currentNotes = normalizeNotes(target.getNotes());
+        if (!Objects.equals(currentNotes, normalizedNotes)) {
+          target.setNotes(normalizedNotes);
+          rowChanged = true;
+        }
+      }
+
+      if (rowChanged) {
+        changedRows.add(target);
       }
     }
 
-    workOrderReconciliationRepository.saveAll(existing);
+    if (!changedRows.isEmpty()) {
+      workOrderReconciliationRepository.saveAll(changedRows);
+    }
+  }
+
+  private WorkOrderReconciliation resolveTargetReconciliation(
+      WorkOrder workOrder,
+      UpdateWorkOrderReconciliationRequestDto req,
+      Map<Long, WorkOrderReconciliation> byId,
+      Map<Long, WorkOrderReconciliation> byComponentItemId) {
+    if (req.reconciliationId() != null) {
+      WorkOrderReconciliation target = byId.get(req.reconciliationId());
+      if (target == null) {
+        throw new NoSuchElementException(
+            "Reconciliation "
+                + req.reconciliationId()
+                + " not found for work order "
+                + workOrder.getWorkOrderNumber());
+      }
+      if (req.componentItemId() != null
+          && !req.componentItemId().equals(target.getComponentItemId())) {
+        throw new IllegalArgumentException(
+            "Reconciliation "
+                + req.reconciliationId()
+                + " does not match componentItemId "
+                + req.componentItemId());
+      }
+      return target;
+    }
+
+    if (req.componentItemId() != null) {
+      WorkOrderReconciliation target = byComponentItemId.get(req.componentItemId());
+      if (target == null) {
+        throw new NoSuchElementException(
+            "Reconciliation for component item "
+                + req.componentItemId()
+                + " not found for work order "
+                + workOrder.getWorkOrderNumber());
+      }
+      return target;
+    }
+
+    throw new IllegalArgumentException(
+        "Each reconciliation update must specify reconciliationId or componentItemId");
+  }
+
+  private boolean isSameBigDecimal(BigDecimal current, BigDecimal incoming) {
+    if (current == null && incoming == null) {
+      return true;
+    }
+    if (current == null || incoming == null) {
+      return false;
+    }
+    return current.compareTo(incoming) == 0;
+  }
+
+  private String normalizeNotes(String notes) {
+    if (notes == null) {
+      return null;
+    }
+    String trimmed = notes.trim();
+    return trimmed.isEmpty() ? null : trimmed;
   }
 
   private WorkOrderWithReconciliationsResponseDto buildWithReconciliations(WorkOrder workOrder) {
     WorkOrderResponseDto workOrderDto = toResponseDto(workOrder);
     List<WorkOrderReconciliation> rows =
-            workOrderReconciliationRepository.findByWorkOrderNumberOrderByIdAsc(
-                    workOrder.getWorkOrderNumber());
+        workOrderReconciliationRepository.findByWorkOrderNumberOrderByIdAsc(
+            workOrder.getWorkOrderNumber());
 
     Set<Long> itemIds = new HashSet<>();
     if (workOrder.getTargetItemId() != null) {
@@ -362,20 +426,20 @@ public class WorkOrderService {
     }
 
     Map<Long, String> itemNumberById =
-            itemIds.isEmpty()
-                    ? Map.of()
-                    : itemRepository.findAllById(itemIds).stream()
-                    .collect(Collectors.toMap(Item::getId, Item::getItemNumber));
+        itemIds.isEmpty()
+            ? Map.of()
+            : itemRepository.findAllById(itemIds).stream()
+                .collect(Collectors.toMap(Item::getId, Item::getItemNumber));
 
     List<WorkOrderReconciliationResponseDto> reconciliations =
-            rows.stream()
-                    .map(
-                            row ->
-                                    WorkOrderReconciliationResponseDto.from(
-                                            row,
-                                            itemNumberById.get(row.getTargetItemId()),
-                                            itemNumberById.get(row.getComponentItemId())))
-                    .toList();
+        rows.stream()
+            .map(
+                row ->
+                    WorkOrderReconciliationResponseDto.from(
+                        row,
+                        itemNumberById.get(row.getTargetItemId()),
+                        itemNumberById.get(row.getComponentItemId())))
+            .toList();
 
     return new WorkOrderWithReconciliationsResponseDto(workOrderDto, reconciliations);
   }
@@ -388,8 +452,8 @@ public class WorkOrderService {
 
   private WorkOrder getWorkOrderOrThrow(Long id) {
     return workOrderRepository
-            .findById(id)
-            .orElseThrow(() -> new NoSuchElementException("WorkOrder not found: " + id));
+        .findById(id)
+        .orElseThrow(() -> new NoSuchElementException("WorkOrder not found: " + id));
   }
 
   private WorkOrderResponseDto toResponseDto(WorkOrder workOrder) {
