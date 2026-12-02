@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS work_order (
                                           id                BIGSERIAL    PRIMARY KEY,
                                           work_order_number VARCHAR(64)  NOT NULL,
                                           status            VARCHAR(32)  NOT NULL,
+                                          is_issue          BOOLEAN      NOT NULL DEFAULT FALSE,
                                           target_item_id    BIGINT       NOT NULL,
                                           quantity          INTEGER      NOT NULL,
                                           assigned_to       BIGINT,
