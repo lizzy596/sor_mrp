@@ -1,6 +1,7 @@
 package org.example.sor_mrp.workorder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -24,6 +25,8 @@ import org.example.sor_mrp.user.User;
 import org.example.sor_mrp.user.UserRepository;
 import org.example.sor_mrp.workorder.workorder_reconciliation.UpdateWorkOrderReconciliationRequestDto;
 import org.example.sor_mrp.workorder.workorder_reconciliation.WorkOrderReconciliation;
+import org.example.sor_mrp.workorder.fulfillment_issue.FulfillmentIssueRepository;
+import org.example.sor_mrp.workorder.fulfillment_issue.FulfillmentIssue;
 import org.example.sor_mrp.workorder.workorder_reconciliation.WorkOrderReconciliationRepository;
 import org.example.sor_mrp.workorder.workorder_reconciliation.WorkOrderReconciliationResponseDto;
 import org.springframework.stereotype.Service;
@@ -40,11 +43,14 @@ public class WorkOrderService {
   private final ItemRepository itemRepository;
   private final BomItemRepository bomItemRepository;
   private final UserRepository userRepository;
+  private final FulfillmentIssueRepository fulfillmentIssueRepository;
+
 
   public WorkOrderService(
       WorkOrderRepository workOrderRepository,
       ItemRepository itemRepository,
       BomItemRepository bomItemRepository,
+      FulfillmentIssueRepository fulfillmentIssueRepository,
       UserRepository userRepository,
       WorkOrderReconciliationRepository workOrderReconciliationRepository) {
     this.workOrderRepository = workOrderRepository;
@@ -52,6 +58,18 @@ public class WorkOrderService {
     this.bomItemRepository = bomItemRepository;
     this.userRepository = userRepository;
     this.workOrderReconciliationRepository = workOrderReconciliationRepository;
+    this.fulfillmentIssueRepository = fulfillmentIssueRepository;
+  }
+
+  public JdbcPaginationHelper.PaginatedResult<WorkOrder> queryWorkOrders(
+          Map<String, String> filters,
+          String search,
+          int page,
+          int size,
+          String sortBy,
+          String sortDir) {
+    int pageIndex = Math.max(0, page - 1);
+    return workOrderRepository.findAllFiltered(filters, search, pageIndex, size, sortBy, sortDir);
   }
 
   public List<WorkOrderResponseDto> findAll() {
@@ -111,20 +129,20 @@ public class WorkOrderService {
   public WorkOrderResponseDto create(CreateWorkOrderRequestDto request, Long createdBy) {
     String generatedWorkOrderNumber = generateWorkOrderNumber();
     Item targetItem =
-        itemRepository
-            .findById(request.targetItemId())
-            .orElseThrow(
-                () -> new NoSuchElementException("Item not found: " + request.targetItemId()));
+            itemRepository
+                    .findById(request.targetItemId())
+                    .orElseThrow(
+                            () -> new NoSuchElementException("Item not found: " + request.targetItemId()));
 
     WorkOrder entity =
-        new WorkOrder(
-            generatedWorkOrderNumber,
-            request.status() != null ? request.status() : WorkOrder.Status.PLANNED,
-            request.targetItemId(),
-            request.quantity(),
-            request.assignedTo(),
-            createdBy,
-            request.dueBy());
+            new WorkOrder(
+                    generatedWorkOrderNumber,
+                    request.status() != null ? request.status() : WorkOrder.Status.PLANNED,
+                    request.targetItemId(),
+                    request.quantity(),
+                    request.assignedTo(),
+                    createdBy,
+                    request.dueBy());
 
     if (request.notes() != null) {
       String trimmed = request.notes().trim();
@@ -135,33 +153,79 @@ public class WorkOrderService {
 
     List<BomItem> bomItems = bomItemRepository.findByParentItemNumber(targetItem.getItemNumber());
     BigDecimal orderQty = BigDecimal.valueOf(saved.getQuantity());
+    Instant now = Instant.now();
 
-    List<WorkOrderReconciliation> rows =
-        bomItems.stream()
-            .map(
-                bomItem -> {
-                  Item componentItem =
-                      itemRepository
-                          .findByItemNumber(bomItem.getChildItemNumber())
-                          .orElseThrow(
+    List<WorkOrderReconciliation> reconciliations = new ArrayList<>();
+    List<FulfillmentIssue> fulfillmentIssues = new ArrayList<>();
+    List<Item> itemsToSave = new ArrayList<>();
+
+    for (BomItem bomItem : bomItems) {
+      Item componentItem =
+              itemRepository
+                      .findByItemNumber(bomItem.getChildItemNumber())
+                      .orElseThrow(
                               () ->
-                                  new NoSuchElementException(
-                                      "Component item not found: " + bomItem.getChildItemNumber()));
-                  BigDecimal expectedQty = bomItem.getQuantity().multiply(orderQty);
-                  return new WorkOrderReconciliation(
+                                      new NoSuchElementException(
+                                              "Component item not found: " + bomItem.getChildItemNumber()));
+
+      BigDecimal expectedQty = bomItem.getQuantity().multiply(orderQty);
+
+      reconciliations.add(
+              new WorkOrderReconciliation(
                       saved.getWorkOrderNumber(),
                       saved.getTargetItemId(),
                       componentItem.getId(),
-                      expectedQty);
-                })
-            .toList();
+                      expectedQty));
 
-    workOrderReconciliationRepository.saveAll(rows);
+      int requiredUnits = expectedQty.setScale(0, java.math.RoundingMode.CEILING).intValueExact();
+      int availableUnits = componentItem.getQuantity() != null ? componentItem.getQuantity() : 0;
+
+      if (availableUnits < requiredUnits) {
+        int shortageUnits = requiredUnits - availableUnits;
+        componentItem.setQuantity(0);
+        itemsToSave.add(componentItem);
+
+        String notes =
+                String.format(
+                        "Insufficient inventory for item %s (ID %d) on work order %s: needed %s (required units: %d), available %d, short by %d.",
+                        componentItem.getItemNumber(),
+                        componentItem.getId(),
+                        saved.getWorkOrderNumber(),
+                        expectedQty.toPlainString(),
+                        requiredUnits,
+                        availableUnits,
+                        shortageUnits);
+
+        fulfillmentIssues.add(
+                new FulfillmentIssue(
+                        null,
+                        saved.getId(),
+                        componentItem.getId(),
+                        notes,
+                        now,
+                        null));
+      } else {
+        componentItem.setQuantity(availableUnits - requiredUnits);
+        itemsToSave.add(componentItem);
+      }
+    }
+
+    if (!itemsToSave.isEmpty()) {
+      itemRepository.saveAll(itemsToSave);
+    }
+    if (!reconciliations.isEmpty()) {
+      workOrderReconciliationRepository.saveAll(reconciliations);
+    }
+    if (!fulfillmentIssues.isEmpty()) {
+      fulfillmentIssueRepository.saveAll(fulfillmentIssues);
+      saved.setIsIssue(true);
+      saved = workOrderRepository.save(saved);
+    }
 
     String assignedToEmail = resolveUserEmail(saved.getAssignedTo());
     String createdByEmail = resolveUserEmail(saved.getCreatedBy());
     return WorkOrderResponseDto.from(
-        saved, targetItem.getItemNumber(), assignedToEmail, createdByEmail);
+            saved, targetItem.getItemNumber(), assignedToEmail, createdByEmail);
   }
 
   @Transactional
@@ -237,16 +301,7 @@ public class WorkOrderService {
     workOrderRepository.deleteById(id);
   }
 
-  public JdbcPaginationHelper.PaginatedResult<WorkOrder> queryWorkOrders(
-      Map<String, String> filters,
-      String search,
-      int page,
-      int size,
-      String sortBy,
-      String sortDir) {
-    int pageIndex = Math.max(0, page - 1);
-    return workOrderRepository.findAllFiltered(filters, search, pageIndex, size, sortBy, sortDir);
-  }
+
 
   private void recalculateExpectedQuantities(WorkOrder workOrder) {
     Item targetItem =

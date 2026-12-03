@@ -1,19 +1,47 @@
+package org.example.sor_mrp.workorder.fulfillment_issue;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Objects;
 
+@Entity
+@Table(name = "fulfillment_issue")
 public class FulfillmentIssue {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false, updatable = false)
     private Long id;
+
+    @Column(name = "work_order_id", nullable = false)
     private Long workOrderId;
+
+    @Column(name = "item_id", nullable = false)
     private Long itemId;
+
+    @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(name = "resolved_at")
     private Instant resolvedAt;
 
-    public FulfillmentIssue() {
-    }
+    public FulfillmentIssue() {}
 
-    public FulfillmentIssue(Long id, Long workOrderId, Long itemId, String notes, Instant createdAt, Instant resolvedAt) {
+    public FulfillmentIssue(
+            Long id,
+            Long workOrderId,
+            Long itemId,
+            String notes,
+            Instant createdAt,
+            Instant resolvedAt) {
         this.id = id;
         this.workOrderId = workOrderId;
         this.itemId = itemId;
@@ -76,8 +104,12 @@ public class FulfillmentIssue {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof FulfillmentIssue that)) return false;
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof FulfillmentIssue that)) {
+            return false;
+        }
         return Objects.equals(id, that.id);
     }
 
@@ -88,13 +120,20 @@ public class FulfillmentIssue {
 
     @Override
     public String toString() {
-        return "FulfillmentIssue{" +
-                "id=" + id +
-                ", workOrderId=" + workOrderId +
-                ", itemId=" + itemId +
-                ", notes='" + notes + '\'' +
-                ", createdAt=" + createdAt +
-                ", resolvedAt=" + resolvedAt +
-                '}';
+        return "FulfillmentIssue{"
+                + "id="
+                + id
+                + ", workOrderId="
+                + workOrderId
+                + ", itemId="
+                + itemId
+                + ", notes='"
+                + notes
+                + '\''
+                + ", createdAt="
+                + createdAt
+                + ", resolvedAt="
+                + resolvedAt
+                + '}';
     }
 }
