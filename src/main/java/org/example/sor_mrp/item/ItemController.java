@@ -52,12 +52,12 @@ public class ItemController {
   @GetMapping
   @PreAuthorize("@securityEvaluator.hasAccess(authentication, null, 'getItems')")
   public ResponseEntity<?> getItems(
-          @RequestParam Map<String, String> allParams,
-          @RequestParam(defaultValue = "1") int page,
-          @RequestParam(defaultValue = "10") int limit,
-          @RequestParam(defaultValue = "created_at") String sortBy,
-          @RequestParam(defaultValue = "DESC") String sortDir,
-          @RequestParam(required = false) String search) {
+      @RequestParam Map<String, String> allParams,
+      @RequestParam(defaultValue = "1") int page,
+      @RequestParam(defaultValue = "10") int limit,
+      @RequestParam(defaultValue = "created_at") String sortBy,
+      @RequestParam(defaultValue = "DESC") String sortDir,
+      @RequestParam(required = false) String search) {
     // Separate out pagination/sorting parameters from custom table property filters
     Map<String, String> filters = new HashMap<>(allParams);
     filters.remove("page");
@@ -67,34 +67,34 @@ public class ItemController {
     filters.remove("search");
 
     JdbcPaginationHelper.PaginatedResult<Item> result =
-            itemService.queryItems(filters, search, page, limit, sortBy, sortDir);
+        itemService.queryItems(filters, search, page, limit, sortBy, sortDir);
 
     List<ItemResponseDto> itemResponses =
-            result.results().stream().map(ItemResponseDto::fromItem).toList();
+        result.results().stream().map(ItemResponseDto::fromItem).toList();
 
     return ResponseEntity.ok(
-            Map.of(
-                    "results", itemResponses,
-                    "page", result.page(),
-                    "limit", result.limit(),
-                    "totalPages", result.totalPages(),
-                    "totalResults", result.totalResults()));
+        Map.of(
+            "results", itemResponses,
+            "page", result.page(),
+            "limit", result.limit(),
+            "totalPages", result.totalPages(),
+            "totalResults", result.totalResults()));
   }
 
   @GetMapping("/{id}")
   @PreAuthorize("@securityEvaluator.hasAccess(authentication, #id.toString(), 'getItems')")
   public ResponseEntity<ItemResponseDto> getItemById(@PathVariable Long id) {
     return itemService
-            .getItemById(id)
-            .map(ItemResponseDto::fromItem)
-            .map(ResponseEntity::ok)
-            .orElse(ResponseEntity.notFound().build());
+        .getItemById(id)
+        .map(ItemResponseDto::fromItem)
+        .map(ResponseEntity::ok)
+        .orElse(ResponseEntity.notFound().build());
   }
 
   @PutMapping("/{id}")
   @PreAuthorize("@securityEvaluator.hasAccess(authentication, #id.toString(), 'manageItems')")
   public ResponseEntity<ItemResponseDto> updateItemById(
-          @PathVariable Long id, @Valid @RequestBody UpdateItemRequestDto request) {
+      @PathVariable Long id, @Valid @RequestBody UpdateItemRequestDto request) {
     Item updatedItem = itemService.updateItemById(id, request);
     ItemResponseDto responseDto = ItemResponseDto.fromItem(updatedItem);
     return ResponseEntity.ok(responseDto);
@@ -105,8 +105,7 @@ public class ItemController {
   @PostMapping("/{id}/replenish")
   @PreAuthorize("@securityEvaluator.hasAccess(authentication, #id.toString(), 'manageItems')")
   public ResponseEntity<Item> replenishItem(
-          @PathVariable Long id,
-          @Valid @RequestBody ReplenishItemRequest request) {
+      @PathVariable Long id, @Valid @RequestBody ReplenishItemRequest request) {
     Item updatedItem = itemService.replenishItem(id, request.quantity());
     return ResponseEntity.ok(updatedItem);
   }

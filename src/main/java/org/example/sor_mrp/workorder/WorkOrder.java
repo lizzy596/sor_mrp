@@ -73,13 +73,13 @@ public class WorkOrder {
   public WorkOrder() {}
 
   public WorkOrder(
-          String workOrderNumber,
-          Status status,
-          Long targetItemId,
-          Integer quantity,
-          Long assignedTo,
-          Long createdBy,
-          LocalDate dueBy) {
+      String workOrderNumber,
+      Status status,
+      Long targetItemId,
+      Integer quantity,
+      Long assignedTo,
+      Long createdBy,
+      LocalDate dueBy) {
     this.workOrderNumber = workOrderNumber;
     this.status = status;
     this.issues = 0;

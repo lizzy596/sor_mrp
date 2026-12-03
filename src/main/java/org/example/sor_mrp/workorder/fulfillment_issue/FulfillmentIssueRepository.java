@@ -5,9 +5,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface FulfillmentIssueRepository extends JpaRepository<FulfillmentIssue, Long> {
 
-    List<FulfillmentIssue> findByWorkOrderIdOrderByCreatedAtAsc(Long workOrderId);
+  List<FulfillmentIssue> findByWorkOrderIdOrderByCreatedAtAsc(Long workOrderId);
 
-    List<FulfillmentIssue> findByItemIdAndResolvedAtIsNullOrderByCreatedAtAsc(Long itemId);
+  List<FulfillmentIssue> findByItemIdAndResolvedAtIsNullOrderByCreatedAtAsc(Long itemId);
 
-    List<FulfillmentIssue> findByResolvedAtIsNullOrderByCreatedAtAsc();
+  List<FulfillmentIssue> findByResolvedAtIsNullOrderByCreatedAtAsc();
 }

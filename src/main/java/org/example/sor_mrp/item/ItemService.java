@@ -23,9 +23,9 @@ public class ItemService {
   private final WorkOrderRepository workOrderRepository;
 
   public ItemService(
-          ItemRepository itemRepository,
-          FulfillmentIssueRepository fulfillmentIssueRepository,
-          WorkOrderRepository workOrderRepository) {
+      ItemRepository itemRepository,
+      FulfillmentIssueRepository fulfillmentIssueRepository,
+      WorkOrderRepository workOrderRepository) {
     this.itemRepository = itemRepository;
     this.fulfillmentIssueRepository = fulfillmentIssueRepository;
     this.workOrderRepository = workOrderRepository;
@@ -63,15 +63,15 @@ public class ItemService {
     }
 
     Item item =
-            itemRepository
-                    .findById(itemId)
-                    .orElseThrow(() -> new NoSuchElementException("Item not found: " + itemId));
+        itemRepository
+            .findById(itemId)
+            .orElseThrow(() -> new NoSuchElementException("Item not found: " + itemId));
 
     int currentStock = item.getQuantity() != null ? item.getQuantity() : 0;
     int totalAvailable = currentStock + addedQuantity;
 
     List<FulfillmentIssue> openIssues =
-            fulfillmentIssueRepository.findByItemIdAndResolvedAtIsNullOrderByCreatedAtAsc(itemId);
+        fulfillmentIssueRepository.findByItemIdAndResolvedAtIsNullOrderByCreatedAtAsc(itemId);
 
     Instant now = Instant.now();
     Map<Long, Integer> resolvedCountByWorkOrderId = new HashMap<>();
@@ -96,7 +96,8 @@ public class ItemService {
     }
 
     if (!resolvedCountByWorkOrderId.isEmpty()) {
-      List<WorkOrder> workOrders = workOrderRepository.findAllById(resolvedCountByWorkOrderId.keySet());
+      List<WorkOrder> workOrders =
+          workOrderRepository.findAllById(resolvedCountByWorkOrderId.keySet());
       for (WorkOrder workOrder : workOrders) {
         int resolvedCount = resolvedCountByWorkOrderId.getOrDefault(workOrder.getId(), 0);
         int currentIssues = workOrder.getIssues() != null ? workOrder.getIssues() : 0;
@@ -111,9 +112,9 @@ public class ItemService {
   public Item updateItemById(Long id, UpdateItemRequestDto request) {
     // 1. Ensure the item exists before updating
     Item existingItem =
-            itemRepository
-                    .findById(id)
-                    .orElseThrow(() -> new IllegalArgumentException("Item not found with id: " + id));
+        itemRepository
+            .findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("Item not found with id: " + id));
 
     // 2. If the item number is being changed, check that the new number isn't already taken
     if (!existingItem.getItemNumber().equals(request.getItemNumber())) {
@@ -140,12 +141,12 @@ public class ItemService {
   }
 
   public JdbcPaginationHelper.PaginatedResult<Item> queryItems(
-          Map<String, String> filters,
-          String search,
-          int page,
-          int size,
-          String sortBy,
-          String sortDir) {
+      Map<String, String> filters,
+      String search,
+      int page,
+      int size,
+      String sortBy,
+      String sortDir) {
     // Adjust for 0-indexed pages if client sends 1-indexed (e.g., page=1 becomes 0)
     int pageIndex = Math.max(0, page - 1);
     return itemRepository.findAllFiltered(filters, search, pageIndex, size, sortBy, sortDir);
