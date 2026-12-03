@@ -7,5 +7,7 @@ public interface FulfillmentIssueRepository extends JpaRepository<FulfillmentIss
 
     List<FulfillmentIssue> findByWorkOrderIdOrderByCreatedAtAsc(Long workOrderId);
 
+    List<FulfillmentIssue> findByItemIdAndResolvedAtIsNullOrderByCreatedAtAsc(Long itemId);
+
     List<FulfillmentIssue> findByResolvedAtIsNullOrderByCreatedAtAsc();
 }
