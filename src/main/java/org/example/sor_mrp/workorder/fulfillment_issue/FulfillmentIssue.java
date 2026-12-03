@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -24,6 +25,9 @@ public class FulfillmentIssue {
     @Column(name = "item_id", nullable = false)
     private Long itemId;
 
+    @Column(name = "shortage_qty", precision = 12, scale = 3, nullable = false)
+    private BigDecimal shortageQty;
+
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
@@ -39,12 +43,14 @@ public class FulfillmentIssue {
             Long id,
             Long workOrderId,
             Long itemId,
+            BigDecimal shortageQty,
             String notes,
             Instant createdAt,
             Instant resolvedAt) {
         this.id = id;
         this.workOrderId = workOrderId;
         this.itemId = itemId;
+        this.shortageQty = shortageQty;
         this.notes = notes;
         this.createdAt = createdAt;
         this.resolvedAt = resolvedAt;
@@ -76,6 +82,14 @@ public class FulfillmentIssue {
 
     public void setItemId(Long itemId) {
         this.itemId = itemId;
+    }
+
+    public BigDecimal getShortageQty() {
+        return shortageQty;
+    }
+
+    public void setShortageQty(BigDecimal shortageQty) {
+        this.shortageQty = shortageQty;
     }
 
     public String getNotes() {
@@ -127,6 +141,8 @@ public class FulfillmentIssue {
                 + workOrderId
                 + ", itemId="
                 + itemId
+                + ", shortageQty="
+                + shortageQty
                 + ", notes='"
                 + notes
                 + '\''

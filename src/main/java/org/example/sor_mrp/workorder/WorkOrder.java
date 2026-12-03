@@ -39,7 +39,7 @@ public class WorkOrder {
   private Status status;
 
   @Column(name = "is_issue", nullable = false)
-  private boolean isIssue = false;
+  private Integer issues = 0;
 
   @Column(name = "target_item_id", nullable = false)
   private Long targetItemId;
@@ -82,7 +82,7 @@ public class WorkOrder {
           LocalDate dueBy) {
     this.workOrderNumber = workOrderNumber;
     this.status = status;
-    this.isIssue = false;
+    this.issues = 0;
     this.targetItemId = targetItemId;
     this.quantity = quantity;
     this.assignedTo = assignedTo;
@@ -114,16 +114,21 @@ public class WorkOrder {
     this.status = status;
   }
 
-  public boolean isIssue() {
-    return isIssue;
+  public Integer getIssues() {
+    return issues;
   }
 
-  public boolean getIsIssue() {
-    return isIssue;
+  public void setIssues(Integer issues) {
+    this.issues = issues != null ? issues : 0;
   }
 
-  public void setIsIssue(boolean isIssue) {
-    this.isIssue = isIssue;
+  public void addIssues(int additionalIssues) {
+    int current = this.issues != null ? this.issues : 0;
+    this.issues = current + additionalIssues;
+  }
+
+  public void incrementIssues() {
+    addIssues(1);
   }
 
   public Long getTargetItemId() {

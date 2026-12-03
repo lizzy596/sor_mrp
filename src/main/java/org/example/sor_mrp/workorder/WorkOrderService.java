@@ -1,6 +1,7 @@
 package org.example.sor_mrp.workorder;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -127,12 +128,19 @@ public class WorkOrderService {
 
   @Transactional
   public WorkOrderResponseDto create(CreateWorkOrderRequestDto request, Long createdBy) {
+    Objects.requireNonNull(request, "CreateWorkOrderRequestDto must not be null");
+    Objects.requireNonNull(request.targetItemId(), "Target item ID must not be null");
+    if (request.quantity() <= 0) {
+      throw new IllegalArgumentException("Work order quantity must be greater than 0");
+    }
+
     String generatedWorkOrderNumber = generateWorkOrderNumber();
     Item targetItem =
             itemRepository
                     .findById(request.targetItemId())
                     .orElseThrow(
-                            () -> new NoSuchElementException("Item not found: " + request.targetItemId()));
+                            () ->
+                                    new NoSuchElementException("Item not found: " + request.targetItemId()));
 
     WorkOrder entity =
             new WorkOrder(
@@ -155,20 +163,37 @@ public class WorkOrderService {
     BigDecimal orderQty = BigDecimal.valueOf(saved.getQuantity());
     Instant now = Instant.now();
 
-    List<WorkOrderReconciliation> reconciliations = new ArrayList<>();
+    // Batch-load all component items to avoid N+1 queries
+    Set<String> childItemNumbers =
+            bomItems.stream()
+                    .map(BomItem::getChildItemNumber)
+                    .collect(Collectors.toSet());
+
+    Map<String, Item> componentItemsByNumber = new HashMap<>();
+    if (!childItemNumbers.isEmpty()) {
+      for (Item item : itemRepository.findByItemNumberIn(childItemNumbers)) {
+        componentItemsByNumber.put(item.getItemNumber(), item);
+      }
+      for (String childItemNumber : childItemNumbers) {
+        if (!componentItemsByNumber.containsKey(childItemNumber)) {
+          throw new NoSuchElementException("Component item not found: " + childItemNumber);
+        }
+      }
+    }
+
+    List<WorkOrderReconciliation> reconciliations = new ArrayList<>(bomItems.size());
     List<FulfillmentIssue> fulfillmentIssues = new ArrayList<>();
-    List<Item> itemsToSave = new ArrayList<>();
+    List<Item> itemsToSave = new ArrayList<>(bomItems.size());
 
     for (BomItem bomItem : bomItems) {
-      Item componentItem =
-              itemRepository
-                      .findByItemNumber(bomItem.getChildItemNumber())
-                      .orElseThrow(
-                              () ->
-                                      new NoSuchElementException(
-                                              "Component item not found: " + bomItem.getChildItemNumber()));
+      Item componentItem = componentItemsByNumber.get(bomItem.getChildItemNumber());
 
-      BigDecimal expectedQty = bomItem.getQuantity().multiply(orderQty);
+      BigDecimal bomQty = bomItem.getQuantity() != null ? bomItem.getQuantity() : BigDecimal.ZERO;
+      BigDecimal expectedQty = bomQty.multiply(orderQty);
+      if (expectedQty.signum() < 0) {
+        throw new IllegalArgumentException(
+                "Expected BOM quantity cannot be negative for item: " + componentItem.getItemNumber());
+      }
 
       reconciliations.add(
               new WorkOrderReconciliation(
@@ -177,17 +202,20 @@ public class WorkOrderService {
                       componentItem.getId(),
                       expectedQty));
 
-      int requiredUnits = expectedQty.setScale(0, java.math.RoundingMode.CEILING).intValueExact();
+      int requiredUnits = expectedQty.setScale(0, RoundingMode.CEILING).intValueExact();
       int availableUnits = componentItem.getQuantity() != null ? componentItem.getQuantity() : 0;
 
       if (availableUnits < requiredUnits) {
         int shortageUnits = requiredUnits - availableUnits;
+        BigDecimal shortageQty =
+                BigDecimal.valueOf(shortageUnits).setScale(3, RoundingMode.HALF_UP);
         componentItem.setQuantity(0);
         itemsToSave.add(componentItem);
 
         String notes =
                 String.format(
-                        "Insufficient inventory for item %s (ID %d) on work order %s: needed %s (required units: %d), available %d, short by %d.",
+                        "Insufficient inventory for item %s (ID %d) on work order %s: needed %s "
+                                + "(required units: %d), available %d, short by %d.",
                         componentItem.getItemNumber(),
                         componentItem.getId(),
                         saved.getWorkOrderNumber(),
@@ -201,9 +229,11 @@ public class WorkOrderService {
                         null,
                         saved.getId(),
                         componentItem.getId(),
+                        shortageQty,
                         notes,
                         now,
                         null));
+
       } else {
         componentItem.setQuantity(availableUnits - requiredUnits);
         itemsToSave.add(componentItem);
@@ -218,7 +248,7 @@ public class WorkOrderService {
     }
     if (!fulfillmentIssues.isEmpty()) {
       fulfillmentIssueRepository.saveAll(fulfillmentIssues);
-      saved.setIsIssue(true);
+      saved.addIssues(fulfillmentIssues.size());
       saved = workOrderRepository.save(saved);
     }
 
