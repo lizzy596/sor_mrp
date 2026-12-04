@@ -56,58 +56,7 @@ public class ItemService {
     return itemRepository.findByItemNumber(itemNumber);
   }
 
-  @Transactional
-  public Item replenishItem(Long itemId, int addedQuantity) {
-    if (addedQuantity <= 0) {
-      throw new IllegalArgumentException("addedQuantity must be greater than 0");
-    }
 
-    Item item =
-        itemRepository
-            .findById(itemId)
-            .orElseThrow(() -> new NoSuchElementException("Item not found: " + itemId));
-
-    int currentStock = item.getQuantity() != null ? item.getQuantity() : 0;
-    int totalAvailable = currentStock + addedQuantity;
-
-    List<FulfillmentIssue> openIssues =
-        fulfillmentIssueRepository.findByItemIdAndResolvedAtIsNullOrderByCreatedAtAsc(itemId);
-
-    Instant now = Instant.now();
-    Map<Long, Integer> resolvedCountByWorkOrderId = new HashMap<>();
-    List<FulfillmentIssue> issuesToSave = new ArrayList<>();
-
-    for (FulfillmentIssue issue : openIssues) {
-      int needed = issue.getShortageQuantity() != null ? issue.getShortageQuantity() : 0;
-      if (needed > 0 && totalAvailable >= needed) {
-        totalAvailable -= needed;
-        issue.setShortageQuantity(0);
-        issue.setResolvedAt(now);
-        issuesToSave.add(issue);
-        resolvedCountByWorkOrderId.merge(issue.getWorkOrderId(), 1, Integer::sum);
-      }
-    }
-
-    item.setQuantity(totalAvailable);
-    Item savedItem = itemRepository.save(item);
-
-    if (!issuesToSave.isEmpty()) {
-      fulfillmentIssueRepository.saveAll(issuesToSave);
-    }
-
-    if (!resolvedCountByWorkOrderId.isEmpty()) {
-      List<WorkOrder> workOrders =
-          workOrderRepository.findAllById(resolvedCountByWorkOrderId.keySet());
-      for (WorkOrder workOrder : workOrders) {
-        int resolvedCount = resolvedCountByWorkOrderId.getOrDefault(workOrder.getId(), 0);
-        int currentIssues = workOrder.getIssues() != null ? workOrder.getIssues() : 0;
-        workOrder.setIssues(Math.max(0, currentIssues - resolvedCount));
-      }
-      workOrderRepository.saveAll(workOrders);
-    }
-
-    return savedItem;
-  }
 
   public Item updateItemById(Long id, UpdateItemRequestDto request) {
     // 1. Ensure the item exists before updating

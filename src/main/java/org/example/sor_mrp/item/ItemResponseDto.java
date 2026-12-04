@@ -6,6 +6,7 @@ public class ItemResponseDto {
   private String itemNumber;
   private ItemType itemType;
   private Integer quantity;
+  private Integer safetyStock;
   private String description;
 
   // Default no-args constructor
@@ -13,22 +14,29 @@ public class ItemResponseDto {
 
   // All-args constructor
   public ItemResponseDto(
-      Long id, String itemNumber, ItemType itemType, Integer quantity, String description) {
+          Long id,
+          String itemNumber,
+          ItemType itemType,
+          Integer quantity,
+          Integer safetyStock,
+          String description) {
     this.id = id;
     this.itemNumber = itemNumber;
     this.itemType = itemType;
     this.quantity = quantity;
+    this.safetyStock = safetyStock;
     this.description = description;
   }
 
   // Factory method to map domain model to response DTO
   public static ItemResponseDto fromItem(Item item) {
     return new ItemResponseDto(
-        item.getId(),
-        item.getItemNumber(),
-        item.getItemType(),
-        item.getQuantity(),
-        item.getDescription());
+            item.getId(),
+            item.getItemNumber(),
+            item.getItemType(),
+            item.getQuantity(),
+            item.getSafetyStock(),
+            item.getDescription());
   }
 
   // Getters and Setters
@@ -62,6 +70,14 @@ public class ItemResponseDto {
 
   public void setQuantity(Integer quantity) {
     this.quantity = quantity;
+  }
+
+  public Integer getSafetyStock() {
+    return safetyStock;
+  }
+
+  public void setSafetyStock(Integer safetyStock) {
+    this.safetyStock = safetyStock;
   }
 
   public String getDescription() {

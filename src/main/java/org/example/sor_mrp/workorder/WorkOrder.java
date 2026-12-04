@@ -38,7 +38,7 @@ public class WorkOrder {
   @Column(name = "status", nullable = false, length = 32)
   private Status status;
 
-  @Column(name = "is_issue", nullable = false)
+  @Column(name = "issues", nullable = false)
   private Integer issues = 0;
 
   @Column(name = "target_item_id", nullable = false)

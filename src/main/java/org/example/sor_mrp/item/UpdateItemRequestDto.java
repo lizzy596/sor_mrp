@@ -13,6 +13,10 @@ public class UpdateItemRequestDto {
   @Min(value = 0, message = "Quantity cannot be negative")
   private Integer quantity;
 
+  @NotNull(message = "Safety stock is required")
+  @Min(value = 1, message = "Safety stock must be at least 1")
+  private Integer safetyStock = 5;
+
   private String description;
 
   @NotNull(message = "Item type is required")
@@ -23,9 +27,14 @@ public class UpdateItemRequestDto {
 
   // All-args constructor
   public UpdateItemRequestDto(
-      String itemNumber, Integer quantity, String description, ItemType itemType) {
+          String itemNumber,
+          Integer quantity,
+          Integer safetyStock,
+          String description,
+          ItemType itemType) {
     this.itemNumber = itemNumber;
     this.quantity = quantity;
+    this.safetyStock = safetyStock != null ? safetyStock : 5;
     this.description = description;
     this.itemType = itemType;
   }
@@ -45,6 +54,14 @@ public class UpdateItemRequestDto {
 
   public void setQuantity(Integer quantity) {
     this.quantity = quantity;
+  }
+
+  public Integer getSafetyStock() {
+    return safetyStock;
+  }
+
+  public void setSafetyStock(Integer safetyStock) {
+    this.safetyStock = safetyStock;
   }
 
   public String getDescription() {

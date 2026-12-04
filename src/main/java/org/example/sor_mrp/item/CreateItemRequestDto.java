@@ -16,6 +16,10 @@ public class CreateItemRequestDto {
   @Min(value = 0, message = "Quantity cannot be negative")
   private Integer quantity;
 
+  @NotNull(message = "Safety stock is required")
+  @Min(value = 1, message = "Safety stock must be at least 1")
+  private Integer safetyStock = 5;
+
   private String description; // Optional field
 
   // Default no-args constructor (required for JSON deserialization)
@@ -23,10 +27,15 @@ public class CreateItemRequestDto {
 
   // All-args constructor
   public CreateItemRequestDto(
-      String itemNumber, ItemType itemType, Integer quantity, String description) {
+          String itemNumber,
+          ItemType itemType,
+          Integer quantity,
+          Integer safetyStock,
+          String description) {
     this.itemNumber = itemNumber;
     this.itemType = itemType;
     this.quantity = quantity;
+    this.safetyStock = safetyStock != null ? safetyStock : 5;
     this.description = description;
   }
 
@@ -53,6 +62,14 @@ public class CreateItemRequestDto {
 
   public void setQuantity(Integer quantity) {
     this.quantity = quantity;
+  }
+
+  public Integer getSafetyStock() {
+    return safetyStock;
+  }
+
+  public void setSafetyStock(Integer safetyStock) {
+    this.safetyStock = safetyStock;
   }
 
   public String getDescription() {

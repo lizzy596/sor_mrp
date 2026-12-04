@@ -19,6 +19,9 @@ public class Item {
   @Column(name = "quantity", nullable = false)
   private Integer quantity;
 
+  @Column(name = "safety_stock", nullable = false)
+  private Integer safetyStock = 5;
+
   @Column(name = "description")
   private String description;
 
@@ -39,16 +42,18 @@ public class Item {
 
   // All-args constructor for convenient instantiation
   public Item(
-      Long id,
-      String itemNumber,
-      Integer quantity,
-      String description,
-      ItemType itemType,
-      LocalDateTime createdAt,
-      LocalDateTime updatedAt) {
+          Long id,
+          String itemNumber,
+          Integer quantity,
+          Integer safetyStock,
+          String description,
+          ItemType itemType,
+          LocalDateTime createdAt,
+          LocalDateTime updatedAt) {
     this.id = id;
     this.itemNumber = itemNumber;
     this.quantity = quantity;
+    this.safetyStock = safetyStock != null ? safetyStock : 5;
     this.description = description;
     this.itemType = itemType;
     this.createdAt = createdAt;
@@ -78,6 +83,14 @@ public class Item {
 
   public void setQuantity(Integer quantity) {
     this.quantity = quantity;
+  }
+
+  public Integer getSafetyStock() {
+    return safetyStock;
+  }
+
+  public void setSafetyStock(Integer safetyStock) {
+    this.safetyStock = safetyStock;
   }
 
   public String getDescription() {
@@ -117,18 +130,20 @@ public class Item {
   @Override
   public String toString() {
     return "Item{"
-        + "id="
-        + id
-        + ", itemNumber='"
-        + itemNumber
-        + '\''
-        + ", quantity="
-        + quantity
-        + ", description='"
-        + description
-        + '\''
-        + ", itemType="
-        + itemType
-        + '}';
+            + "id="
+            + id
+            + ", itemNumber='"
+            + itemNumber
+            + '\''
+            + ", quantity="
+            + quantity
+            + ", safetyStock="
+            + safetyStock
+            + ", description='"
+            + description
+            + '\''
+            + ", itemType="
+            + itemType
+            + '}';
   }
 }

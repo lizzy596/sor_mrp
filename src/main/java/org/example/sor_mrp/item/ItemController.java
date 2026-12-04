@@ -100,16 +100,6 @@ public class ItemController {
     return ResponseEntity.ok(responseDto);
   }
 
-  public record ReplenishItemRequest(@Positive int quantity) {}
-
-  @PostMapping("/{id}/replenish")
-  @PreAuthorize("@securityEvaluator.hasAccess(authentication, #id.toString(), 'manageItems')")
-  public ResponseEntity<Item> replenishItem(
-      @PathVariable Long id, @Valid @RequestBody ReplenishItemRequest request) {
-    Item updatedItem = itemService.replenishItem(id, request.quantity());
-    return ResponseEntity.ok(updatedItem);
-  }
-
   @DeleteMapping("/{id}")
   @PreAuthorize("@securityEvaluator.hasAccess(authentication, null, 'deleteItem')")
   public ResponseEntity<Void> deleteItemById(@PathVariable Long id) {

@@ -6,6 +6,7 @@ CREATE TABLE items (
                        id BIGSERIAL PRIMARY KEY,
                        item_number TEXT NOT NULL,
                        quantity INT NOT NULL DEFAULT 0,
+                       safety_stock INT NOT NULL DEFAULT 5 CHECK (safety_stock >= 0),
                        description TEXT,
                        item_type TEXT NOT NULL DEFAULT 'BASE'
                            CHECK (item_type IN ('BASE', 'COMPONENT', 'FINAL', 'PACKAGING', 'MRO')),
